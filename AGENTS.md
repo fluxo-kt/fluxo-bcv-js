@@ -342,12 +342,9 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 - **`hasGenerateTypeScriptDefinitions`** flag toggles error message in
   `KotlinTsApiBuildTask`. Don't remove without updating the task.
 - **KGP 2.5+ writes `.d.ts` in `<target><Binary>GenerateTypeScriptDefinitions`,
-  not the link task.** `dtsGenerationTaskCompat` finds it by name from the
-  chosen link task; a `JsIrBinary`-based lookup finds nothing, because
-  `binaries` is empty in the KMP cells (the link comes from the task-name
-  fallback). Keep the build task's explicit `dependsOn` on it: the filtered
-  file tree alone does not order the build after it. Kotlin 2.5 also reorders
-  class members, so a Kotlin 2.5 bump rewrites `.d.ts` baselines.
+  not the link task** (`dtsGenerationTaskCompat` says why it is found by
+  name). Kotlin 2.5 also reorders class members, so a Kotlin 2.5 bump
+  rewrites `.d.ts` baselines.
 - **wasmWasi is intentionally skipped** (`ALLOW_WASM_WASI=false`). Don't
   enable until Kotlin emits `.d.ts` for it.
 - **`updateBaseline` is a shell script, not a Gradle task.** Calling
