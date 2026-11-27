@@ -36,3 +36,11 @@ Thumbs.db
 _/
 # Agent harness state, written into whatever directory the shell is in
 .omc/
+
+# >>> Never project content (a shared tool only adds lines here; editing them is fine)
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+**/.claude/settings.local.json
+# <<< Never project content
