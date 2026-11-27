@@ -139,6 +139,10 @@ class — `fluxo.bcvts.FluxoBcvTsPlugin`. Plugin ID:
   `mustRunAfter` ordering. Load-bearing; preserve.
 
 ## Common commands
+Run every command below on **JDK 21** (set `JAVA_HOME`; `js-only` needs 17,
+see **JDKs**): on a newer default JDK the matrix cells fail with errors that
+look like plugin defects (an older Kotlin cannot parse the JDK's version
+string, BCV cannot read the class files).
 ```sh
 ./gradlew check                  # build + lint + all api checks (root)
 ./gradlew :plugin:apiCheck       # plugin's own JVM API baseline
