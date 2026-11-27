@@ -266,6 +266,8 @@ private fun Project.configureTarget(
         )
     }
     val linkTasks: Set<KotlinJsIrLink> = setOfNotNull(linkTask)
+    // KGP 2.5+ writes the chosen binary's `.d.ts` in its own task (see `dtsGenerationTaskCompat`).
+    val dtsTask = linkTask?.let { dtsGenerationTaskCompat(it, targetName) }
 
     val targetTsName = targetName.let { n ->
         when {
@@ -285,7 +287,7 @@ private fun Project.configureTarget(
         targetName = targetName,
         dirConfig = state.dirConfig,
     )
-    configureKotlinCompilation(this, state, targetConfig, linkTasks)
+    configureKotlinCompilation(this, state, targetConfig, linkTasks, dtsTask)
 }
 
 private fun configureKotlinCompilation(
@@ -293,6 +295,7 @@ private fun configureKotlinCompilation(
     state: FluxoBcvTsState,
     targetConfig: TargetConfig,
     linkTasks: Set<KotlinJsIrLink>,
+    dtsTask: TaskProvider<*>?,
 ) {
     val buildFileName = when {
         state.singleTarget -> "${project.name}$EXT"
@@ -306,14 +309,19 @@ private fun configureKotlinCompilation(
         isEnabled = apiCheckEnabled(this.project.name, state.bcv)
         group = OTHER_GROUP
 
+        // One source, never both: the build task dumps the first file when several match
+        // (reporting the ambiguity), so the generation task replaces the link output on KGP
+        // 2.5+, where the library link writes no declarations, instead of joining it.
+        // `files(dtsTask)` is that task's only output folder. The explicit `dependsOn` is
+        // required: the filtered tree alone did not order the build after it (KGP 2.5.0-RC2).
+        val sources = dtsTask?.let { listOf(project.files(it).asFileTree) }
+            ?: linkTasks.map { it.destinationDirectory.asFileTree }
         generatedDefinitions.setFrom(
-            linkTasks.map {
-                it.destinationDirectory.asFileTree.matching {
-                    SRC_EXTS.forEach { ext -> this.include("*$ext") }
-                }
+            sources.map { tree ->
+                tree.matching { SRC_EXTS.forEach { ext -> this.include("*$ext") } }
             },
         )
-        dependsOn(linkTasks)
+        dependsOn(dtsTask ?: linkTasks)
 
         outputFile.set(buildFile)
     }

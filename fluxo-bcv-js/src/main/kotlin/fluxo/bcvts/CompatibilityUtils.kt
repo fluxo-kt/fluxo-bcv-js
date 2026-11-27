@@ -5,8 +5,10 @@ package fluxo.bcvts
 import kotlinx.validation.ApiValidationExtension
 import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.api.Project
+import org.gradle.api.Task
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.tasks.TaskProvider
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
@@ -254,6 +256,28 @@ private val KotlinJsIrLinkModeCompatCaller: KotlinJsIrLink.() -> KotlinJsBinaryM
 
 internal val KotlinJsIrLink.modeCompat: KotlinJsBinaryMode?
     get() = safe { KotlinJsIrLinkModeCompatCaller(this) }
+
+
+// KGP 2.5 (checked on 2.5.0-RC2) moves a binary's `.d.ts` out of its link task into a
+// dedicated `KotlinJsDtsGenerationTask` (`<target><Binary>GenerateTypeScriptDefinitions`,
+// output folder `typescript-definitions/`); the production library link then writes
+// none, so collecting from the link alone finds nothing. The task is found by NAME from
+// the link task (`compileProductionLibraryKotlinJs` → `jsProductionLibrary…`): the
+// `JsIrBinary` that owns it (internal getter `getDtsGenerationTask$…`) is unreachable
+// when the link task comes from the task-name fallback, as in every `checks/` KMP cell.
+// Older KGP registers no such task, so the caller falls back to the link task.
+private const val DTS_GENERATION_TASK_SUFFIX = "GenerateTypeScriptDefinitions"
+
+/** @see org.jetbrains.kotlin.gradle.targets.js.typescript.KotlinJsDtsGenerationTask */
+internal fun Project.dtsGenerationTaskCompat(
+    link: KotlinJsIrLink,
+    targetName: String,
+): TaskProvider<Task>? {
+    val binary = link.name.removePrefix("compile")
+        .removeSuffix("Kotlin" + targetName.replaceFirstChar { it.uppercaseChar() })
+    val name = targetName + binary + DTS_GENERATION_TASK_SUFFIX
+    return if (name in tasks.names) tasks.named(name) else null
+}
 
 
 // KGP-embedded ABI validation lookup (Kotlin 2.2+; @OptIn(ExperimentalAbiValidation::class)).

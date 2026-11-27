@@ -9,11 +9,11 @@ export declare namespace example {
 export declare namespace example {
     class ExampleDataClass {
         constructor(value: number);
-        get value(): number;
         copy(value?: number): example.ExampleDataClass;
-        toString(): string;
-        hashCode(): number;
         equals(other: Nullable<any>): boolean;
+        hashCode(): number;
+        toString(): string;
+        get value(): number;
     }
     namespace ExampleDataClass {
         /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */

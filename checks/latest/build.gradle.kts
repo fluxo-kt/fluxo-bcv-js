@@ -76,13 +76,14 @@ tasks.named("check") { dependsOn("tsApiCheck", "wasmTsApiCheck") }
 
 // Library first: with both binaries declared, the `.d.ts` tasks must link only the
 // library. A wrong pick passes every baseline (both emit the same declarations),
-// so check the link tasks the `.d.ts` build tasks depend on.
+// so check the producer each `.d.ts` build task depends on: the link task, or on KGP 2.5+
+// the binary's own generation task (`jsProductionLibraryGenerateTypeScriptDefinitions`).
 gradle.taskGraph.whenReady {
     val graph = this
     for (task in graph.allTasks.filter { it.name == "tsApiBuild" || it.name == "wasmTsApiBuild" }) {
         val links = graph.getDependencies(task).map { it.name }
-            .filter { it.startsWith("compileProduction") }
-        check(links.isNotEmpty() && links.all { it.startsWith("compileProductionLibrary") }) {
+            .filter { it.contains("Production") }
+        check(links.isNotEmpty() && links.all { it.contains("ProductionLibrary") }) {
             "${task.name} must link only the library binary, but depends on $links"
         }
     }

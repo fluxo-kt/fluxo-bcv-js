@@ -5,6 +5,17 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+### Fixed
+- Kotlin 2.5: the `.d.ts` API dump and check found no declarations
+  ("No generated Kotlin TS definitions found"), because KGP 2.5 writes
+  them in a separate `…GenerateTypeScriptDefinitions` task instead of the
+  link task. The plugin now reads that task's output and runs after it.
+  Note that Kotlin 2.5 emits class members in a different order, so
+  existing `.d.ts` baselines need one `apiDump`.
+
+### Updated
+- Tested with Kotlin up to 2.5.0-RC2 and Gradle 9.9.3.
+
 
 ## [1.3.0] - 2026-10-07
 
