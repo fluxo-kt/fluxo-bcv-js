@@ -349,7 +349,10 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   enable until Kotlin emits `.d.ts` for it.
 - **`updateBaseline` is a shell script, not a Gradle task.** Calling
   `./gradlew apiDump` from root only refreshes the plugin's own dump,
-  not the `checks/*` ones.
+  not the `checks/*` ones. **It must never run `./gradlew --stop`**: that stops
+  every Gradle daemon of the version on the machine, killing other builds and
+  agent sessions mid-run, and a daemon with stale settings is replaced by
+  itself anyway.
 - **Configuration cache is on** — `Project`/`Task` capture in `doLast`
   fails. Capture providers/values into local vals first.
 - **`DSL_SCOPE_VIOLATION` suppress** in `checks/js-only/build.gradle.kts`
