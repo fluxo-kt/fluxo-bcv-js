@@ -44,6 +44,7 @@ Compatibility tested with:
 
 |  Version   |       BCV[^1]        | Kotlin  | Gradle |
 |:----------:|:--------------------:|:-------:|:------:|
+|  1.3.1[^2] | 0.8 - 0.18.2 (tested 0.8.0, 0.16.3, 0.18.2) OR KGP-embedded[^3] | 1.7.22+ (tested 1.7.22, 2.2.21, 2.4.21, 2.5.0-RC2) | 7.6+[^4] (tested 7.6.6, 8.14.5, 9.9.3) |
 |  1.3.0[^2] | 0.8 - 0.18.2 (tested 0.8.0, 0.16.3, 0.18.2) OR KGP-embedded[^3] | 1.7.22+ (tested 1.7.22, 2.2.21, 2.4.20, 2.5.0-Beta1) | 7.6+[^4] (tested 7.6.6, 8.14.5, 9.8.0) |
 |  1.2.0[^2] | 0.8 - 0.18.2 (tested 0.8.0, 0.16.3, 0.18.2) OR KGP-embedded[^3] | 1.7.22+ (tested 1.7.22, 2.2.21, 2.4.20, 2.5.0-Beta1) | 7.6+[^4] (tested 7.6.6, 8.14.5, 9.8.0) |
 |  1.1.0[^2] | 0.8 - 0.18.1 OR KGP-embedded[^3] | 1.7.22+ |  7.6+  |
@@ -66,7 +67,7 @@ Compatibility tested with:
 plugins {
   kotlin("multiplatform") version "2.4.20" // <-- any Kotlin 1.7.22+ (see Compatibility above)
   id("org.jetbrains.kotlinx.binary-compatibility-validator") version "0.18.2" // <-- 0.8 .. 0.18.2
-  id("io.github.fluxo-kt.binary-compatibility-validator-js") version "1.3.0" // <-- add here
+  id("io.github.fluxo-kt.binary-compatibility-validator-js") version "1.3.1" // <-- add here
 }
 kotlin {
   js(IR) {
@@ -104,7 +105,7 @@ pluginManagement {
   }
   resolutionStrategy.eachPlugin {
     if (requested.id.toString() == "io.github.fluxo-kt.binary-compatibility-validator-js")
-      useModule("com.github.fluxo-kt.fluxo-bcv-js:fluxo-bcv-ts:v1.3.0") // <-- specify a release tag or a commit.
+      useModule("com.github.fluxo-kt.fluxo-bcv-js:fluxo-bcv-ts:v1.3.1") // <-- specify a release tag or a commit.
   }
 }
 ```
@@ -137,7 +138,7 @@ Switching a project to embedded mode, including by upgrading to 1.3.0 with both 
 // in the `build.gradle.kts` of the target module.
 plugins {
   kotlin("multiplatform") version "2.4.20"
-  id("io.github.fluxo-kt.binary-compatibility-validator-js") version "1.3.0"
+  id("io.github.fluxo-kt.binary-compatibility-validator-js") version "1.3.1"
   // NOTE: NO `org.jetbrains.kotlinx.binary-compatibility-validator` —
   // embedded mode replaces the external plugin entirely.
 }

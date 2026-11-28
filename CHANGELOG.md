@@ -5,6 +5,9 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+
+## [1.3.1] - 2026-11-28
+
 ### Fixed
 - Kotlin 2.5: the `.d.ts` API dump and check found no declarations
   ("No generated Kotlin TS definitions found"), because KGP 2.5 writes
@@ -372,6 +375,7 @@ _Minor update release._
 
 ## Notes
 
+[1.3.1]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.1
 [1.3.0]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.0
 [1.2.0]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.2.0
 [1.1.0]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.1.0
