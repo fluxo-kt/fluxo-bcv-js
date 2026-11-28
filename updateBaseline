@@ -15,28 +15,22 @@
 # block below.
 COMMON_TASKS="apiDump --continue -Dlint.baselines.continue=true"
 
-# JDK homes are looked up, never taken from the caller's default JDK: every
-# cell except js-only must run on JDK 21 (a newer one fails with errors that
-# look like plugin defects: BCV cannot read its class files, an older Kotlin
-# cannot parse its version string), and js-only runs Gradle 7.6, which runs
-# only on Java <= 19. Order: JDK<N>_HOME (CI sets it), macOS java_home (`-F`:
-# without it java_home falls back to the default JDK), then SDKMAN, whose
-# JDKs java_home does not list. Resolved first, so a missing JDK fails before
-# the long builds instead of after them.
-jdk_home() {
-  eval "h=\${JDK$1_HOME:-}"
-  [ -n "${h}" ] || h="$(/usr/libexec/java_home -F -v "$1" 2>/dev/null)"
-  if [ -z "${h}" ]; then
-    for d in "${HOME}"/.sdkman/candidates/java/"$1".*; do
-      [ -x "${d}/bin/java" ] && h="${d}" && break
-    done
-  fi
-  [ -n "${h}" ] || { echo "updateBaseline: set JDK$1_HOME to a JDK $1 home ($2)" >&2; exit "$3"; }
-  echo "${h}"
-}
-JDK21="$(jdk_home 21 "every cell but js-only runs on it" 115)" || exit 115
-JDK17="$(jdk_home 17 "Gradle 7.6 in checks/js-only cannot run on newer Java" 114)" || exit 114
-export JAVA_HOME="${JDK21}"
+# Every other cell gets JDK 21 from `gradle/gradle-daemon-jvm.properties`.
+# checks/js-only runs Gradle 7.6, which predates daemon JVM criteria and runs
+# only on Java <= 19, so its JDK 17 is looked up here: JDK17_HOME (CI sets
+# it), macOS java_home (`-F`: without it java_home falls back to the default
+# JDK), then SDKMAN, whose JDKs java_home does not list. Checked first, so a
+# missing JDK fails before the long builds instead of after them.
+JDK17="${JDK17_HOME:-$(/usr/libexec/java_home -F -v 17 2>/dev/null)}"
+if [ -z "${JDK17}" ]; then
+  for d in "${HOME}"/.sdkman/candidates/java/17.*; do
+    [ -x "${d}/bin/java" ] && JDK17="${d}" && break
+  done
+fi
+if [ -z "${JDK17}" ]; then
+  echo "checks/js-only: set JDK17_HOME to a JDK 17 home (Gradle 7.6 cannot run on newer Java)"
+  exit 114
+fi
 export GRADLE_OPTS="${GRADLE_OPTS} -Dorg.gradle.logging.stacktrace=all"
 export GRADLE_OPTS="${GRADLE_OPTS} -Dorg.gradle.caching=false -Dkotlin.incremental=false"
 export CI=true

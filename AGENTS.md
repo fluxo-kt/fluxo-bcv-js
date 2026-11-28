@@ -139,10 +139,12 @@ class — `fluxo.bcvts.FluxoBcvTsPlugin`. Plugin ID:
   `mustRunAfter` ordering. Load-bearing; preserve.
 
 ## Common commands
-Run every command below on **JDK 21** (set `JAVA_HOME`; `js-only` needs 17,
-see **JDKs**): on a newer default JDK the matrix cells fail with errors that
-look like plugin defects (an older Kotlin cannot parse the JDK's version
-string, BCV cannot read the class files).
+Every cell but `js-only` runs its Gradle daemon on **JDK 21** whatever the
+shell's JDK, because `gradle/gradle-daemon-jvm.properties` (linked from
+`checks/middle`) sets it: never delete it or raise it past 21. On a newer JDK
+the matrix cells fail with errors that look like plugin defects (an older
+Kotlin cannot parse the JDK's version string, BCV cannot read the class
+files). `js-only` needs 17, see **JDKs**.
 ```sh
 ./gradlew check                  # build + lint + all api checks (root)
 ./gradlew :plugin:apiCheck       # plugin's own JVM API baseline
@@ -172,9 +174,9 @@ CI matrix runs **JDK 21 (Temurin)** on macOS/Ubuntu/Windows for `build.yml`.
 (Gradle's compatibility matrix), so a newer default splits the lanes across
 JDKs. `checks/js-only` runs
 Gradle 7.6, which needs **JDK 17** (≤ 19): CI sets it up as step `jdk17`;
-`updateBaseline` selects JDK 21 and 17 itself (`jdk_home`: `JDK<N>_HOME`,
-then macOS `java_home`, then SDKMAN, which `java_home` cannot see); every
-other command runs on the caller's `JAVA_HOME`.
+Gradle 7.6 predates daemon JVM criteria, so `updateBaseline` looks up JDK 17
+itself: `JDK17_HOME`, then macOS `java_home`, then SDKMAN (`java_home` cannot
+see SDKMAN JDKs).
 `useJdkRelease = true` (`-Xjdk-release=1.8`) makes JDK 9+ API calls a compile
 error; bytecode target is `javaLangTarget=1.8` (aligned with BCV). Kotlin
 stdlib calls newer than Gradle 7.6's embedded 1.7.10 have NO compile-time
