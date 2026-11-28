@@ -172,8 +172,9 @@ CI matrix runs **JDK 21 (Temurin)** on macOS/Ubuntu/Windows for `build.yml`.
 (Gradle's compatibility matrix), so a newer default splits the lanes across
 JDKs. `checks/js-only` runs
 Gradle 7.6, which needs **JDK 17** (≤ 19): CI sets it up as step `jdk17`;
-`updateBaseline` reads `JDK17_HOME`, else asks macOS `java_home`, else takes
-the first SDKMAN `17.*` candidate (SDKMAN JDKs are invisible to `java_home`).
+`updateBaseline` selects JDK 21 and 17 itself (`jdk_home`: `JDK<N>_HOME`,
+then macOS `java_home`, then SDKMAN, which `java_home` cannot see); every
+other command runs on the caller's `JAVA_HOME`.
 `useJdkRelease = true` (`-Xjdk-release=1.8`) makes JDK 9+ API calls a compile
 error; bytecode target is `javaLangTarget=1.8` (aligned with BCV). Kotlin
 stdlib calls newer than Gradle 7.6's embedded 1.7.10 have NO compile-time
