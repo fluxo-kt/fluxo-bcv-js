@@ -20,6 +20,12 @@ COMMON_TASKS="apiDump --continue -Dlint.baselines.continue=true"
 # java_home falls back to the default JDK when no 17 is registered. Checked
 # first, so a missing JDK fails before the long builds instead of after them.
 JDK17="${JDK17_HOME:-$(/usr/libexec/java_home -F -v 17 2>/dev/null)}"
+# SDKMAN JDKs are not registered with java_home, so look there next.
+if [ -z "${JDK17}" ]; then
+  for d in "${HOME}"/.sdkman/candidates/java/17.*; do
+    [ -x "${d}/bin/java" ] && JDK17="${d}" && break
+  done
+fi
 if [ -z "${JDK17}" ]; then
   echo "checks/js-only: set JDK17_HOME to a JDK 17 home (Gradle 7.6 cannot run on newer Java)"
   exit 114
