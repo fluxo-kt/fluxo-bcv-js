@@ -3,7 +3,8 @@
 # SC2086: Double quote to prevent globbing and word splitting.
 # shellcheck disable=SC2086
 
-./gradlew --stop --info
+# Never stop Gradle daemons here: `./gradlew --stop` stops every daemon of this Gradle version on the
+# machine, killing other builds and sessions mid-run. A daemon with stale settings is replaced by itself.
 
 # `apiDump` exists in every cell (root via BCV; checks/* via this plugin
 # or KGP-embedded). `dependencyGuardBaseline` only exists where the
