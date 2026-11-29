@@ -103,7 +103,7 @@ jobs:
     steps:
       - &harden
         name: Harden Runner
-        uses: step-security/harden-runner@351661ca32ac09a36dc5ee2d536e3128f2a3c8ed # v2.22.0
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           disable-sudo: true
           egress-policy: audit
@@ -262,20 +262,20 @@ jobs:
       - name: 'Set up JDK 17 (checks/js-only: Gradle 7.6 runs on Java <= 19)'
         if: matrix.lane == 'js-only'
         id: jdk17
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
 
       # Set up last so it stays the default JAVA_HOME for every other step.
       - name: 'Set up JDK 21'
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           validate-wrappers: true
           # `gradle-home-cache-cleanup: true` was deprecated in gradle/actions
@@ -310,7 +310,7 @@ jobs:
 
       - name: Upload sarif report (Detekt)
         if: always() && matrix.lane == 'root'
-        uses: github/codeql-action/upload-sarif@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         continue-on-error: true
         with:
           sarif_file: build/detekt-merged.sarif
@@ -318,7 +318,7 @@ jobs:
 
       - name: Upload sarif report (Lint)
         if: always() && matrix.lane == 'root'
-        uses: github/codeql-action/upload-sarif@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         continue-on-error: true
         with:
           sarif_file: build/lint-merged.sarif
@@ -326,7 +326,7 @@ jobs:
 
       - name: Upload the build report
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: '${{ runner.os }}-${{ matrix.lane }}-build-report'
           path: |
