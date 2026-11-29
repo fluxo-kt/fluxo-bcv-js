@@ -19,7 +19,7 @@ the user.**
   step `name:`) make GitHub reject the whole workflow.
 - `codeql.yml`: SAST, advisory, NOT required; builds ONLY `:plugin` (see below).
 - `release.yml`: `v*` tags. `pr-fast-forward.yml`: `/ff` merge via PR comment.
-  `pr-baseline.yml`: baseline regen via comment. `dependency-submission.yml`:
+  `baselines.yml`: baseline regen on PRs (below). `dependency-submission.yml`:
   submits dep graph that feeds Dependabot alerts.
 
 ## Alerts clear on a `dev` merge
@@ -96,10 +96,16 @@ push, so:
   default), so caches never pile up per PR and no cleanup workflow is needed.
   Required checks still come from the PR run, attached to the merged SHA. After
   a dependency-changing merge, seed now: `gh workflow run build.yml --ref dev`.
-- **`pr-baseline.yml` MUST dispatch `build.yml` after pushing baselines** to a
-  Dependabot PR (`gh workflow run build.yml --ref <head branch>`, needs
-  `actions: write`). Its push starts no workflow, so without the dispatch the
-  new head never gets the ruleset's required contexts and the PR cannot merge.
+- **`baselines.yml` MUST dispatch `build.yml` after pushing baselines**
+  (`gh workflow run build.yml --ref <head branch>`, needs `actions: write`).
+  Its push starts no workflow, so without the dispatch the new head never gets
+  the ruleset's required contexts and the PR cannot merge. It regenerates
+  automatically on Dependabot Gradle PRs (dependency-guard files only; API
+  dumps and Detekt/Lint baselines stay out so a dependency's effect fails a
+  check for review) and fully on any same-repo PR labelled `baseline-regen`.
+  Same design as fluxo's workflow, whose header comment carries the security
+  reasoning: `pull_request`, read-only regen, patch accepted only for baseline
+  paths by a job that runs no PR code.
 - **The caches on `dev` must fit GitHub's free 10 GB repo limit.** Only `dev`
   writes caches (setup-gradle is read-only on every other ref): each
   build.yml lane job saves its own Gradle-home entries, and CodeQL saves its

@@ -168,7 +168,7 @@ checks/middle/gradlew -p checks/middle apiCheck
 
 ## JDKs
 CI matrix runs **JDK 21 (Temurin)** on macOS/Ubuntu/Windows for `build.yml`.
-`release.yml` and `pr-baseline.yml` also use **JDK 21**. JitPack uses
+`release.yml` and `baselines.yml` also use **JDK 21**. JitPack uses
 **openjdk21**. Local dev: 21 matches all CI surfaces. Stay on 21 while
 `checks/middle` pins Gradle 8.14.x: running Gradle on JDK 25 needs Gradle 9.1+
 (Gradle's compatibility matrix), so a newer default splits the lanes across
