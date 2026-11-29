@@ -5,6 +5,9 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+### Updated
+- java-diff-utils 4.18, the plugin's only runtime dependency.
+
 
 ## [1.3.1] - 2026-11-28
 

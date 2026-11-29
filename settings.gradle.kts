@@ -19,7 +19,7 @@ plugins {
     // `com.gradle.enterprise` emits an "incompatible with Gradle 10"
     // deprecation on Gradle 9. v4.x is the canonical line going forward;
     // its minimum Gradle is 5.x, so the checks/js-only floor is unaffected.
-    id("com.gradle.develocity") version "4.6.0"
+    id("com.gradle.develocity") version "4.6.1"
 }
 
 dependencyResolutionManagement {

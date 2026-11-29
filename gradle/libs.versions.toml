@@ -31,7 +31,7 @@ bcvMiddle = "0.16.3"
 # `javap -s` both methods in the new jar, `javap -c` BCV's
 # `kotlinx/validation/KotlinApiCompareTask` for the methods it calls, and
 # confirm the jar is still Java 8 bytecode (major 52).
-diffutils = "4.17"
+diffutils = "4.18"
 
 # Java/Kotlin compatibility, aligned with BCV.
 # `kotlinLangVersion` is the lowest source-language version the
@@ -71,7 +71,7 @@ kotlinMiddle = "2.2.21"
 # Dokka is a documentation engine for Kotlin/Java
 # https://github.com/Kotlin/dokka/releases
 # https://mvnrepository.com/artifact/org.jetbrains.dokka/dokka-gradle-plugin?repo=space-kotlin-dokka-dev
-dokka = "2.2.0"
+dokka = "2.3.0"
 
 
 [libraries]
@@ -89,14 +89,14 @@ dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 
 # https://mvnrepository.com/artifact/com.android.lint/com.android.lint.gradle.plugin?repo=google
 # https://maven.google.com/web/index.html#com.android.lint:com.android.lint.gradle.plugin
-android-lint = { id = "com.android.lint", version = "9.4.1" }
+android-lint = { id = "com.android.lint", version = "9.5.3" }
 
 kotlinx-binCompatValidator = { id = "org.jetbrains.kotlinx.binary-compatibility-validator", version.ref = "bcv" }
 
 # Convenience Gradle plugin
 # https://github.com/fluxo-kt/fluxo-kmp-conf/releases
 # https://plugins.gradle.org/plugin/io.github.fluxo-kt.fluxo-kmp-conf
-fluxo-conf = { id = "io.github.fluxo-kt.fluxo-kmp-conf", version = "0.20.0" }
+fluxo-conf = { id = "io.github.fluxo-kt.fluxo-kmp-conf", version = "0.22.0" }
 
 # Publish plugins to the Gradle Plugin Portal
 # https://plugins.gradle.org/plugin/com.gradle.plugin-publish
@@ -109,7 +109,7 @@ deps-guard = { id = "com.dropbox.dependency-guard", version = "0.5.0" }
 # Gradle Doctor: helps diagnose and fix common build problems.
 # https://runningcode.github.io/gradle-doctor/
 # https://plugins.gradle.org/plugin/com.osacky.doctor
-gradle-doctor = { id = "com.osacky.doctor", version = "0.12.1" }
+gradle-doctor = { id = "com.osacky.doctor", version = "0.12.0" }
 
 # Sigstore keyless signing for SLSA provenance.
 # Signs the plugin JAR + plugin marker POM alongside the existing PGP
@@ -120,4 +120,4 @@ gradle-doctor = { id = "com.osacky.doctor", version = "0.12.1" }
 # it via release.yml).
 # https://github.com/sigstore/sigstore-java/releases
 # https://plugins.gradle.org/plugin/dev.sigstore.sign
-sigstore-sign = { id = "dev.sigstore.sign", version = "2.3.0" }
+sigstore-sign = { id = "dev.sigstore.sign", version = "2.4.0" }
