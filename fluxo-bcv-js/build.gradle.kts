@@ -5,10 +5,9 @@ plugins {
     // Sigstore keyless signing — applied here so it observes every
     // `MavenPublication` registered by `fkcSetupGradlePlugin` (the
     // plugin JAR AND the plugin marker POM). Hooks into `publish*` via
-    // the underlying `sigstoreSign*Publication` tasks. Those tasks are
-    // RELEASE-only gated below (see the `onlyIf` block near the bottom
-    // of this file) so local `publishToMavenLocal` doesn't block on
-    // browser-OIDC; in CI they use GitHub Actions OIDC.
+    // the underlying `sigstoreSign*Publication` tasks. fluxo-kmp-conf skips
+    // them for local, `file:` and snapshot publishes, so `publishToMavenLocal`
+    // doesn't block on browser-OIDC; in CI they use GitHub Actions OIDC.
     alias(libs.plugins.sigstore.sign)
 }
 
@@ -234,26 +233,6 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
                 "Keep `javaLangTarget = 1.8` in gradle/libs.versions.toml."
         }
     }
-}
-
-// Gate Sigstore signing on the `RELEASE` env var so it fires ONLY in
-// `release.yml` (which already sets `RELEASE: true`). The Sigstore
-// plugin auto-wires its `sigstoreSign*Publication` tasks into every
-// `MavenPublication`'s publish chain — without this gate, a developer
-// running `./gradlew :plugin:publishToMavenLocal` would block on a
-// browser-OIDC prompt at `oauth2.sigstore.dev/auth/...`. To force-test
-// the Sigstore path locally, run with `RELEASE=true ./gradlew ...`
-// (opt-in; the developer accepts the OIDC ceremony).
-//
-// CC: the provider is captured in a block-local val. A lambda here that
-// reads `providers` (or any script-level val) captures the build-script
-// object and, through it, the Project, so strict CC refuses to store the
-// sign tasks; do not hide that behind `notCompatibleWithConfigurationCache`.
-// Verify with `RELEASE=true ./gradlew
-// :plugin:publishAllPublicationsToChecksRepository --dry-run`.
-tasks.matching { it.name.startsWith("sigstoreSign") }.configureEach {
-    val release = providers.environmentVariable("RELEASE")
-    onlyIf { release.orNull == "true" }
 }
 
 configurations.implementation {

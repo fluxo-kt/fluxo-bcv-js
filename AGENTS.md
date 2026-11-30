@@ -279,12 +279,12 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   is targeted for 1.4.0 (remove `@Incubating`): 1.2.0 and 1.3.0 each
   changed what `preferEmbedded` does. Until then any 1.x
   minor may break the extension shape.
-- **Sigstore signing is RELEASE-only** (1.1.0+). `dev.sigstore.sign` auto-wires
+- **Sigstore signing is release-only.** `dev.sigstore.sign` auto-wires
   `sigstoreSign*Publication` into **every** `MavenPublication`'s publish chain —
   incl. `publishToMavenLocal`, so without a gate the canonical local-consumer
-  smoke test blocks on a browser-OIDC prompt. `build.gradle.kts` gates it with
-  an `onlyIf` on `RELEASE=true`. Force-test: `RELEASE=true ./gradlew
-  :plugin:publishToMavenLocal`. Release-side bundle attach/naming/verification →
+  smoke test blocks on a browser-OIDC prompt. fluxo-kmp-conf (0.23+) gates it:
+  local, `file:` and snapshot publishes skip it; a release upload or a sign task
+  run alone signs. Release-side bundle attach/naming/verification →
   `.github/AGENTS.md`.
 - **A CC "cannot serialize DefaultProject / script object" error on a
   third-party task may be OUR lambda.** In `build.gradle.kts`, an `onlyIf`/
