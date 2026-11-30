@@ -162,6 +162,8 @@ advisory tooling earns its keep only when findings are actionable for THIS repo
 — Scorecard's never were, so don't re-add.**
 
 ## Release (`release.yml`) — Sigstore + idempotency
+
+- **"Is this version already published?" comes ONLY from the shared `fluxo-kt/fluxo-kmp-conf/.github/actions/published-state` action** (retries rate limits, fails on an undecided answer); never add a probe here, fix it there. Every `curl` in CI carries `--retry 5 --retry-connrefused --retry-max-time 300`: one unretried 429 from Maven Central once failed a whole release.
 *(Why signing is RELEASE-gated, in `build.gradle.kts` → root AGENTS.md.)*
 - **Idempotent vs Plugin Portal duplicates**: a "Probe Plugin Portal for
   existing version" step short-circuits `publishPlugins` when the marker POM

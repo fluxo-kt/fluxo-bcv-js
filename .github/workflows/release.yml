@@ -112,37 +112,21 @@ jobs:
           cache-disabled: true
           cache-read-only: true
 
-      # Idempotency probe: Plugin Portal rejects duplicate-version
-      # uploads with HTTP 4xx, which fails `publishPlugins`. To make
-      # release.yml safely re-runnable against an already-published
-      # tag (e.g. when a downstream step like Sigstore-bundle attach
-      # fails and the tag needs to be re-pushed), probe the Portal
-      # for the marker POM at this version. If present, skip
-      # `publishPlugins` but still run sigstoreSign + attach — those
-      # tasks run as dependencies of `publishPlugins` via the build
-      # script, so we invoke them directly via `:plugin:assemble +
-      # sigstoreSign*Publication` in the alternate run path below.
+      # Plugin Portal rejects a duplicate-version upload with HTTP 4xx, which fails
+      # `publishPlugins`, so a rerun against an already-published tag (e.g. after a failed
+      # Sigstore-bundle attach) skips it but still signs and attaches (alternate path below).
+      # The shared probe retries rate limits and fails on an answer it cannot decide; a plain
+      # curl read any failure as "not published" and re-uploaded.
       - name: Probe Plugin Portal for existing version
         id: portal_probe
         if: github.repository == 'fluxo-kt/fluxo-bcv-js'
-        shell: bash
-        run: |
-          set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
-          # Plugin-marker POM is the canonical "is this version
-          # published" probe — Plugin Portal resolves `plugins { id }`
-          # through this artefact.
-          URL="https://plugins.gradle.org/m2/io/github/fluxo-kt/binary-compatibility-validator-js/io.github.fluxo-kt.binary-compatibility-validator-js.gradle.plugin/${VERSION}/io.github.fluxo-kt.binary-compatibility-validator-js.gradle.plugin-${VERSION}.pom"
-          echo "Probing: $URL"
-          if curl -fsSL --retry 3 --max-time 30 -o /dev/null "$URL"; then
-            echo "::notice::Plugin Portal already has v${VERSION}; skipping publishPlugins, still running Sigstore signing+attach."
-            echo "already_published=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "already_published=false" >> "$GITHUB_OUTPUT"
-          fi
+        uses: fluxo-kt/fluxo-kmp-conf/.github/actions/published-state@dev
+        with:
+          version: ${{ github.ref_name }}
+          portal: io.github.fluxo-kt.binary-compatibility-validator-js
 
       - name: Publish plugin
-        if: steps.portal_probe.outputs.already_published != 'true' && github.repository == 'fluxo-kt/fluxo-bcv-js'
+        if: steps.portal_probe.outputs.portal_published != 'true' && github.repository == 'fluxo-kt/fluxo-bcv-js'
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
@@ -159,7 +143,7 @@ jobs:
       # still `release.yml@refs/tags/v*` (same workflow path & ref),
       # so consumer cosign-verify regex stays unchanged.
       - name: Sign artefacts (when publish was skipped)
-        if: steps.portal_probe.outputs.already_published == 'true' && github.repository == 'fluxo-kt/fluxo-bcv-js'
+        if: steps.portal_probe.outputs.portal_published == 'true' && github.repository == 'fluxo-kt/fluxo-bcv-js'
         env:
           RELEASE: true
         run: >
