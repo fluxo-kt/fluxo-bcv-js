@@ -5,6 +5,12 @@
 
 Highest consequence first.
 
+- After the next fluxo-kmp-conf release whose tag contains
+  `.github/actions/published-state`: delete `actions-up-ignore` from that
+  `uses:` line in `.github/workflows/release.yml` and run `actions-up` to pin
+  the release (v0.23.1 predates the action, so actions-up would pin a tag
+  without it).
+
 - `kotlinLangVersion = 2.0` warns "deprecated, will be removed" on Kotlin
   2.4.20, and becomes a build blocker on the Kotlin release that removes it.
   Raising it to 2.1+ breaks the Gradle 7.6 floor (reason in
