@@ -23,8 +23,6 @@
     <ID>ImportOrdering:KotlinTsApiCompareTask.kt:import com.github.difflib.DiffUtils import com.github.difflib.UnifiedDiffUtils import java.io.File import org.gradle.api.DefaultTask import org.gradle.api.tasks.CacheableTask import org.gradle.api.tasks.Input import org.gradle.api.tasks.InputFile import org.gradle.api.tasks.Optional import org.gradle.api.tasks.OutputFile import org.gradle.api.tasks.PathSensitive import org.gradle.api.tasks.PathSensitivity import org.gradle.api.tasks.TaskAction</ID>
     <ID>Indentation:KotlinTsApiBuildTask.kt:KotlinTsApiBuildTask$ </ID>
     <ID>Kdoc:CompatibilityUtils.kt:/** @see KotlinJsTargetDsl.generateTypeScriptDefinitions */</ID>
-    <ID>LibraryEntitiesShouldNotBePublic:FluxoBcvTsExtension.kt:FluxoBcvTsExtension</ID>
-    <ID>LibraryEntitiesShouldNotBePublic:FluxoBcvTsPlugin.kt:FluxoBcvTsPlugin : Plugin</ID>
     <ID>NoConsecutiveBlankLines:CompatibilityUtils.kt: </ID>
     <ID>NoConsecutiveBlankLines:ConfigureTsApiTasks.kt: </ID>
     <ID>NoConsecutiveBlankLines:GradleUtils.kt: </ID>
