@@ -231,6 +231,8 @@ essentials: default branch = `dev` (NOT `main`; `main` is release-only); flow =
 branch `dev` → PR → `/ff`-merge `dev` → release PR `dev`→`main`; Conventional
 Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 
+**Before tagging ANY release, test-release it and build every consumer against that artifact.** `checks/*` include the source, and nothing else resolves a published jar, POM or `.module`, so they cannot catch a broken artifact. Publish the release version to a scratch repository (`./gradlew :plugin:publishToMavenLocal -Dmaven.repo.local=<scratch>`, never the real `~/.m2`), then in each consumer on this device (every local checkout whose `gradle/libs.versions.toml` names `fluxo-bcv-js`) pin it, put `mavenLocal()` first in `pluginManagement.repositories`, and run `check` with the same `-Dmaven.repo.local` and `-Dorg.gradle.dependency.verification=lenient`. Revert those lines and delete the scratch afterwards. A defect found after the tag costs another release.
+
 ## Surprises & gotchas (read before debugging)
 - **Gradle path is `:plugin`, not `:fluxo-bcv-js`** (the dir name).
   Subproject was renamed in 1.0.0; `jitpack.yml` and the README JitPack
