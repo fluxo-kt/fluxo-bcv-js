@@ -35,7 +35,7 @@ supply-chain fix CLEARS them once it ff-merges to `dev`; no `main` round-trip.
   signal*. Authoritative channel = `actions-up` CLI (`actions-up --style sha
   --mode major --yes` — SHA-pins with a version comment, the provenance a bare
   dependabot `uses:` bump lacks). Apply, push to `dev`, then **close** the
-  dependabot PR. Never hand-edit `uses:` SHAs (no provenance trail).
+  dependabot PR. Never hand-edit `uses:` SHAs (no provenance trail). **Before `-y`, read the `--dry-run` list: `--include-branches` turns a branch ref (`@dev`) into the newest release even when that release lacks the action, and still reports success; for each such line, check the path exists at the proposed tag (`gh api repos/<o>/<r>/contents/<path>?ref=<tag>`), and where it does not, pin the pushed branch commit (read with `git rev-parse origin/<branch>`, then that same API check) marked `# actions-up-ignore` with the reason.**
 
 ## Branch ruleset `protect-integration-branches`
 Protects `dev`+`main`. **NO in-repo file** (GitHub-side config) — query via
@@ -161,7 +161,7 @@ pinning via `actions-up`, freshness via Dependabot; the lone real gap
 advisory tooling earns its keep only when findings are actionable for THIS repo
 — Scorecard's never were, so don't re-add.**
 
-- **Before pushing ANY change to a workflow or composite action, run it locally under `act` and read the outputs a later step consumes.** Running its script alone never exercises the action wiring (inputs, outputs, the caller's `if:`); a push is the only other test, paid with a CI round or a broken release. `act` needs a running Docker daemon (set `DOCKER_HOST` to its socket when it is not `/var/run/docker.sock`); bash-and-curl steps run on `-P ubuntu-latest=buildpack-deps:bookworm-curl`. The fluxo-kmp-conf action at an unpushed `@dev` runs from its local checkout with `--local-repository fluxo-kt/fluxo-kmp-conf@dev=<path>`, so its push never has to come first. Name in the commit body each step run with faked secrets or OIDC.
+- **Before pushing ANY change to a workflow or composite action, run it locally under `act` and read the outputs a later step consumes.** Running its script alone never exercises the action wiring (inputs, outputs, the caller's `if:`); a push is the only other test, paid with a CI round or a broken release. `act` needs a running Docker daemon (set `DOCKER_HOST` to its socket when it is not `/var/run/docker.sock`); bash-and-curl steps run on `-P <the job`s runs-on label>=buildpack-deps:bookworm-curl`. The fluxo-kmp-conf action at an unpushed `@dev` runs from its local checkout with `--local-repository fluxo-kt/fluxo-kmp-conf@dev=<path>`, so its push never has to come first. `act` and `actionlint` never apply this repo`s own policy, which judges workflow AND guide text: before committing any such edit, run `./gradlew check`. Name in the commit body each step run with faked secrets or OIDC.
 
 ## Release (`release.yml`) — Sigstore + idempotency
 

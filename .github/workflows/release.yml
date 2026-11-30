@@ -120,7 +120,7 @@ jobs:
       - name: Probe Plugin Portal for existing version
         id: portal_probe
         if: github.repository == 'fluxo-kt/fluxo-bcv-js'
-        uses: fluxo-kt/fluxo-kmp-conf/.github/actions/published-state@dev # actions-up-ignore: no release of fluxo-kmp-conf contains this action yet; actions-up would pin a tag without it. Drop this marker once a release does.
+        uses: fluxo-kt/fluxo-kmp-conf/.github/actions/published-state@7fd18828d93220a8de54161a2beefa7b1b830f8c # v0.23.1-dev (fluxo-kmp-conf dev; actions-up-ignore: no release contains this action yet, so actions-up would pin a tag without it; replace via actions-up once one does)
         with:
           version: ${{ github.ref_name }}
           portal: io.github.fluxo-kt.binary-compatibility-validator-js
