@@ -2,6 +2,32 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ArgumentListWrapping:ConfigureTsApiTasks.kt:( " &gt;&gt; Removed {} file for compatibility with '{}' task: {}", KTS_API, bcvCheckTaskName, file, )</ID>
+    <ID>ArgumentListWrapping:ConfigureTsApiTasks.kt:( "{} checks are disabled for {} as no compatible targets found", KTS_API, path, )</ID>
+    <ID>ArgumentListWrapping:ConfigureTsApiTasks.kt:( "{} checks are skipped for {} target '{}': {}", KTS_API, path, target.name, reason, )</ID>
+    <ID>ArgumentListWrapping:ConfigureTsApiTasks.kt:( "{} uses {} for {} target (candidates: {})", KTS_API, linkTask?.name, targetName, candidates.map { it.name }, )</ID>
+    <ID>BlankLineBetweenWhenConditions:ConfigureTsApiTasks.kt:when (val kotlin = kotlinExtensionCompat) { is KotlinMultiplatformExtension -&gt; { singleTarget = false kotlin.targets } is KotlinSingleTargetExtension&lt;*&gt; -&gt; listOf(kotlin.target) else -&gt; emptyList() }</ID>
+    <ID>BlankLineBetweenWhenConditions:ConfigureTsApiTasks.kt:when { bcvTargets.size &gt; 1 -&gt; DirConfig.TARGET_DIR single == null -&gt; DirConfig.COMMON(null) // A target object can exist without BCV tasks (e.g. an Android // target disabled by CI target filtering), so the COMMON wiring // to BCV's tasks must be skipped (`tasks.named` would throw). The // layout of the unfiltered build is unknowable from here (filtered // targets are invisible), so follow the committed baselines: // top-level `.d.ts` in the dump dir means COMMON, else TARGET_DIR. apiTaskName(single, SUFFIX_CHECK) !in tasks.names -&gt; { val hasCommonBaseline = defaultDumpDir.asFile .listFiles { f -&gt; f.name.endsWith(EXT) }?.isNotEmpty() == true if (hasCommonBaseline) DirConfig.COMMON(null) else DirConfig.TARGET_DIR } else -&gt; DirConfig.COMMON(single) }</ID>
+    <ID>ChainWrapping:ConfigureTsApiTasks.kt:&amp;&amp;</ID>
     <ID>ForbiddenComment:FluxoBcvTsPlugin.kt:FluxoBcvTsPlugin$// FIXME: Support lazy initialization of the targets and extension.</ID>
+    <ID>FunctionExpressionBody:CompatibilityUtils.kt:{ return try { body() } catch (_: LinkageError) { null } catch (_: ReflectiveOperationException) { null } catch (_: RuntimeException) { null } }</ID>
+    <ID>FunctionExpressionBody:KotlinTsApiCompareTask.kt:KotlinTsApiCompareTask${ return toRelativeString(rootDir) + File.separator }</ID>
+    <ID>FunctionSignature:CompatibilityUtils.kt:internal fun Project.dtsGenerationTaskCompat: TaskProvider&lt;Task&gt;?</ID>
+    <ID>FunctionSignature:ConfigureTsApiTasks.kt:private fun Project.configureTarget</ID>
+    <ID>FunctionSignature:FluxoBcvTsPlugin.kt:FluxoBcvTsPlugin$private fun Project.logTriggerFallbacks</ID>
+    <ID>FunctionSignature:FluxoBcvTsPlugin.kt:FluxoBcvTsPlugin$private fun Project.resolveTrigger: Boolean</ID>
+    <ID>FunctionSignature:GradleUtils.kt:internal fun &lt;T : Task, R : T&gt; TaskCollection&lt;T&gt;.namedCompat: TaskCollection&lt;R&gt;</ID>
+    <ID>FunctionSignature:GradleUtils.kt:internal fun TaskContainer.maybeRegister: TaskProvider&lt;Task&gt;</ID>
+    <ID>FunctionSignature:GradleUtils.kt:internal inline fun &lt;reified T : Task&gt; Project.task: TaskProvider&lt;T&gt;</ID>
+    <ID>FunctionSignature:ValidateKotlinVersion.kt:private fun isKotlinVersionSupported: Boolean</ID>
+    <ID>ImportOrdering:KotlinTsApiCompareTask.kt:import com.github.difflib.DiffUtils import com.github.difflib.UnifiedDiffUtils import java.io.File import org.gradle.api.DefaultTask import org.gradle.api.tasks.CacheableTask import org.gradle.api.tasks.Input import org.gradle.api.tasks.InputFile import org.gradle.api.tasks.Optional import org.gradle.api.tasks.OutputFile import org.gradle.api.tasks.PathSensitive import org.gradle.api.tasks.PathSensitivity import org.gradle.api.tasks.TaskAction</ID>
+    <ID>Indentation:KotlinTsApiBuildTask.kt:KotlinTsApiBuildTask$ </ID>
+    <ID>Kdoc:CompatibilityUtils.kt:/** @see KotlinJsTargetDsl.generateTypeScriptDefinitions */</ID>
+    <ID>LibraryEntitiesShouldNotBePublic:FluxoBcvTsExtension.kt:FluxoBcvTsExtension</ID>
+    <ID>LibraryEntitiesShouldNotBePublic:FluxoBcvTsPlugin.kt:FluxoBcvTsPlugin : Plugin</ID>
+    <ID>NoConsecutiveBlankLines:CompatibilityUtils.kt: </ID>
+    <ID>NoConsecutiveBlankLines:ConfigureTsApiTasks.kt: </ID>
+    <ID>NoConsecutiveBlankLines:GradleUtils.kt: </ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:KotlinTsApiBuildTask.kt:KotlinTsApiBuildTask$@Suppress("MaxLineLength") val message = "No generated Kotlin TS definitions found for $path! " + "$KTS_API verification is not possible. \n" + "Please, enable TS definitions with `binaries.library()` or " + "`binaries.executable()`$code. \n" + "More instructions at " + "https://kotlinlang.org/docs/whatsnew1820.html#opt-in-for-generation-of-typescript-definition-files"</ID>
   </CurrentIssues>
 </SmellBaseline>
