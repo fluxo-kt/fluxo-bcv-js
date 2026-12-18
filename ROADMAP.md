@@ -11,20 +11,22 @@ Highest consequence first.
   the release (v0.23.1 predates the action, so actions-up would pin a tag
   without it).
 
-- `kotlinLangVersion = 2.0` warns "deprecated, will be removed" on Kotlin
-  2.4.20, and becomes a build blocker on the Kotlin release that removes it.
-  Raising it to 2.1+ breaks the Gradle 7.6 floor (reason in
-  `gradle/libs.versions.toml`), so that release forces a choice: keep the
-  build-side compiler on the last Kotlin accepting 2.0, raise the Gradle
+- Kotlin 2.5.0 removed `kotlinLangVersion = 2.0` ("Language version 2.0 is
+  no longer supported; use version 2.2 or greater"), so build-side `kotlin`
+  is held on 2.4.21 while `kotlinLatest` tracks 2.5. Raising the language
+  version breaks the Gradle 7.6 floor (reason in
+  `gradle/libs.versions.toml`), so moving the compiler to 2.5+ needs one of:
+  raise the Gradle
   floor (needs a ruling; first find the lowest Gradle whose embedded Kotlin
   reads the new module file), or ship the jar without
   `META-INF/*.kotlin_module` (only internal top-level functions need it;
   unproven).
-- When Kotlin 2.5.0 goes GA: move build-side `kotlin` onto it and
-  `kotlinLatest` to the next preview, then run `./updateBaseline`
-  (Dependabot's bump PR cannot refresh baselines; procedure in AGENTS.md
-  "Compatibility matrix"). Check that CodeQL's bundled Kotlin ceiling
-  covers 2.5 first: CodeQL builds the plugin at build-side Kotlin.
+- When a Kotlin 2.6 preview appears: move `kotlinLatest` onto it and run
+  `./updateBaseline` (Dependabot's bump PR cannot refresh baselines;
+  procedure in AGENTS.md "Compatibility matrix"). Build-side `kotlin` moves
+  only once the item above is resolved; before it does, check that CodeQL's
+  bundled Kotlin ceiling covers that version: CodeQL builds the plugin at
+  build-side Kotlin.
 - Remove `@Incubating` from `FluxoBcvTsExtension` in 1.4.0. 1.2.0 and 1.3.0
   each changed what `preferEmbedded` does, and the promise waits for a
   release that does not; another such change moves it again.

@@ -216,7 +216,9 @@ silently capped … extend the table` warning — benign **only** because we
 target the 1.8 floor (capping limits the ceiling, not the floor); verify
 channel (4), don't trust the warning's "silently". Pair the bump with
 `kotlinLatest`: when the RC it tracked
-goes GA, move build-side onto the GA **and** advance `kotlinLatest` to the
+goes GA, move build-side onto the GA (unless that compiler rejects
+`kotlinLangVersion`: then build-side stays, see the comment above `kotlin`
+in the catalog and ROADMAP.md) **and** advance `kotlinLatest` to the
 next preview (or the GA itself if none exists yet) so `checks/latest`
 keeps testing the newest available, not a superseded prerelease. Refresh
 dependency-guard baselines with `./updateBaseline` (a `kotlin` bump
