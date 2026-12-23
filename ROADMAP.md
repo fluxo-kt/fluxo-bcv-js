@@ -49,6 +49,17 @@ Highest consequence first.
   - ★49 https://github.com/DrewCarlson/mobius.kt
   - ★23 https://github.com/Liftric/cognito-idp
   - https://github.com/search?q=binaries.executable+path%3A*.kts&type=code&ref=opensearch
+- Idea, blocked: check the dumped Wasm-JS declarations against the linked
+  binary. The plugin trusts the `.d.ts` the compiler emits, so a compiler
+  bug that drops or mistypes an export passes `apiCheck`.
+  [wasmshake](https://github.com/sudo-kw/wasmshake)'s `dts` command derives
+  declarations from the `.wasm` export section instead, an independent second
+  source. Limits: a binary knows only raw value types (`i32`, `externref`), so
+  it can confirm that an export exists and its arity, never its TypeScript
+  type; and Kotlin's JS glue may rename exports. It also cannot read
+  Kotlin/Wasm output today (no WasmGC support at `4941b31`). Scope is a
+  stop-gap plugin: take this up only if a real compiler defect slips through.
+  Evidence: Vault `02-library/01-oss/dev-and-build-tooling/wasmshake.md`.
 - JAR shrinking via ProGuard/R8 — prototype archived as tag
   `archive/feat-shrinking` (`git switch -c feat/shrinking
   archive/feat-shrinking` to resume). Deferred: a plugin JAR is
