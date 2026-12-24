@@ -138,18 +138,14 @@ internal val generateTypeScriptDefinitionsCaller: (KotlinJsTargetDsl.() -> Unit)
     return@run {}
 }
 
-/** @see ApiValidationExtension */
+/**
+ * Reads this project only: external mode starts only where BCV itself is applied, and BCV creates
+ * the extension there. Looking in a parent would break Isolated Projects.
+ *
+ * @see ApiValidationExtension
+ */
 internal val Project.apiValidationExtensionOrNull: ApiValidationExtension?
-    get() {
-        val clazz: Class<*> = try {
-            ApiValidationExtension::class.java
-        } catch (_: Throwable) {
-            return null
-        }
-        return generateSequence(this) { it.parent }
-            .map { it.extensions.findByType(clazz) }
-            .firstOrNull { it != null } as ApiValidationExtension?
-    }
+    get() = safe { extensions.findByType(ApiValidationExtension::class.java) }
 
 /** @see KotlinJsCompilation.binaries */
 @Suppress("IdentifierGrammar")

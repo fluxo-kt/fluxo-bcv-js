@@ -25,7 +25,8 @@ Highest consequence first.
   embedded mode or nothing. Supporting it means detecting BCV through the
   ancestors' extension and extending the BCV < 0.15 refusal there too (that
   BCV's root-configured `apiDump` would still delete per-target baselines);
-  needs a multi-project cell.
+  needs a multi-project cell. Look at ancestors only when Isolated Projects is
+  off: the lookup breaks it, and so does BCV applied to the root.
 - Integration tests — incl. resolving the *published* plugin end-to-end
   from the Plugin Portal (`plugins{}`) and JitPack (`useModule`).
   `checks/js-only` resolves the published marker + jar from a local repo,

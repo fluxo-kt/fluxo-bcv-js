@@ -112,13 +112,13 @@ val pluginExt = extensions
 // compatibility-plugin, applied by plugin-publish 2.2+).
 // - configurationCache: every check cell runs under strict CC
 //   (checks/gradle.properties: problems=fail, max-problems=0).
-// - isolatedProjects: NOT supported; the plugin walks parent projects for the
-//   BCV extension and reads other projects' state.
+// - isolatedProjects: the plugin reads and changes only the project it is applied
+//   to; `checks/isolated` fails when that stops being true.
 pluginExt.plugins.named("fluxo-bcv-ts") {
     compatibility {
         features {
             configurationCache.set(true)
-            isolatedProjects.set(false)
+            isolatedProjects.set(true)
         }
     }
 }

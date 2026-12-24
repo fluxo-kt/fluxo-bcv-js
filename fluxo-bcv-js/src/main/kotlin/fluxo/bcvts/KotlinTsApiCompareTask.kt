@@ -59,7 +59,7 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
 
     private val projectPath = project.path
 
-    private val rootDir = project.rootProject.rootDir
+    private val rootDir = project.rootDir
 
     @TaskAction
     fun verify() {

@@ -88,15 +88,21 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   PUBLISHED plugin from `fluxo-bcv-js/build/checks-repo`: run
   `./gradlew :plugin:publishAllPublicationsToChecksRepository` first, or it
   tests a stale jar.
-- Every other cell `includeBuild("../../")`s the root build.
-- **`checks/{latest,dual,kgp-only}` symlink `gradle`/`gradlew`/`gradlew.bat`
+- `checks/isolated/` — Gradle Isolated Projects, configuration only
+  (`--dry-run`); runs at the end of CI's `js-only` lane on the same published
+  plugin. It backs the Portal's `isolatedProjects` flag: never read or change
+  another project from the plugin (`rootProject`, `parent`, `allprojects`; use
+  `rootDir` for the root folder). When red, first check whether the violation
+  names our plugin: Kotlin's own JS support is a preview (KT-80311).
+- Every cell but `js-only` and `isolated` `includeBuild("../../")`s the root build.
+- **`checks/{latest,dual,kgp-only,isolated}` symlink `gradle`/`gradlew`/`gradlew.bat`
   → their `../../` root copies** (they run root's Gradle, so they share its
   wrapper — no committed jar of their own); `js-only` and `middle` pin
   different Gradle versions so keep their own wrappers. The
-  3 symlinked modules look wrapper-less in `git ls-files` but run fine —
+  symlinked modules look wrapper-less in `git ls-files` but run fine —
   NEVER "fix" that by committing jars (duplicate binary, desyncs their
   Gradle version from root).
-- **`checks/{latest,middle,kgp-only,dual}/gradle.properties` symlink
+- **`checks/{latest,middle,kgp-only,dual,isolated}/gradle.properties` symlink
   `checks/gradle.properties`**: strict configuration cache (problems fail the
   build), build cache, parallel — consumer builds must fail on a plugin CC
   problem before a user hits it. Never link them to the root
@@ -169,6 +175,7 @@ checks/dual/sweep
 # js-only = Gradle 7.6: needs JDK 17 and the plugin published first
 ./gradlew :plugin:publishAllPublicationsToChecksRepository
 (cd checks/js-only && JAVA_HOME=<jdk17> ./gradlew apiCheck)
+(cd checks/isolated && ./gradlew apiDump apiCheck --dry-run --isolated-projects -Pkotlin.npmIsolatedProjectsSupport=Preview)
 
 ./updateBaseline                 # refresh ALL baselines (root + checks/*)
                                  # api dumps + dependency-guard
@@ -413,8 +420,8 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 
 ## What's NOT in this repo
 - No unit/integration tests for the plugin itself; coverage is the
-  `checks/*` composite builds. All but `js-only` `includeBuild` the source;
-  `js-only` resolves the published marker + jar from the local `checks-repo`.
+  `checks/*` builds. All but `js-only` and `isolated` `includeBuild` the source;
+  those two resolve the published marker + jar from the local `checks-repo`.
   Nothing resolves the plugin from the Plugin Portal or JitPack (the seam the
   JitPack-coord bug slipped through). Integration tests: a `ROADMAP.md` item.
 - No published Dokka site. Source-level KDoc only.

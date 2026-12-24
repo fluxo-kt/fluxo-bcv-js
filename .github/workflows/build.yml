@@ -136,7 +136,7 @@ jobs:
           }
           expect checks/middle      '8\.14\.[0-9]+'
           expect checks/js-only     '7\.6\.[0-9]+'
-          for cell in latest kgp-only dual; do
+          for cell in latest kgp-only dual isolated; do
             [ "$(readlink "checks/$cell/gradle")" = ../../gradle ] || {
               echo "::error file=checks/$cell/gradle::must be a symlink to ../../gradle, so the cell runs the root Gradle"
               exit 1
@@ -259,9 +259,13 @@ jobs:
           # runs on Java <= 19). No `--scan` on the 7.6 build: Gradle 7.6 does
           # not know the `com.gradle.develocity` id, so `--scan` also applies
           # the old Gradle Enterprise plugin and configuration fails on the pair.
+          # Then checks/isolated, here because it needs the same published plugin.
           - lane: js-only
             dir: checks/js-only
-            run: ../../gradlew -p ../.. :plugin:publishAllPublicationsToChecksRepository --stacktrace && JAVA_HOME="$JDK17" ./gradlew check --continue --stacktrace
+            run: >-
+              ../../gradlew -p ../.. :plugin:publishAllPublicationsToChecksRepository --stacktrace &&
+              JAVA_HOME="$JDK17" ./gradlew check --continue --stacktrace &&
+              cd ../isolated && ./gradlew apiDump apiCheck --dry-run --isolated-projects -Pkotlin.npmIsolatedProjectsSupport=Preview --stacktrace
     steps: &lane-steps
       - *harden
       - *checkout

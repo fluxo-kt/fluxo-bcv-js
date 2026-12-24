@@ -5,6 +5,13 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+### Added
+- Gradle Isolated Projects support: the plugin touches only the project it is
+  applied to. Kotlin's own JS and Wasm targets support it only as a preview,
+  from Kotlin 2.5.20-Beta1 ([KT-80311](https://youtrack.jetbrains.com/issue/KT-80311)):
+  apply the `org.jetbrains.kotlin.ecosystem` settings plugin and set
+  `kotlin.npmIsolatedProjectsSupport=Preview`.
+
 
 ## [1.3.2] - 2026-12-24
 
