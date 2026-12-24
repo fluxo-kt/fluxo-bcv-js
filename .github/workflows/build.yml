@@ -260,12 +260,14 @@ jobs:
           # not know the `com.gradle.develocity` id, so `--scan` also applies
           # the old Gradle Enterprise plugin and configuration fails on the pair.
           # Then checks/isolated, here because it needs the same published plugin.
+          # Its diagnostics flag is what makes it fail: without it Gradle throws the
+          # violation, the plugin's `safe { }` swallows that, and the build passes.
           - lane: js-only
             dir: checks/js-only
             run: >-
               ../../gradlew -p ../.. :plugin:publishAllPublicationsToChecksRepository --stacktrace &&
               JAVA_HOME="$JDK17" ./gradlew check --continue --stacktrace &&
-              cd ../isolated && ./gradlew apiDump apiCheck --dry-run --isolated-projects -Pkotlin.npmIsolatedProjectsSupport=Preview --stacktrace
+              cd ../isolated && ./gradlew apiDump apiCheck --dry-run --isolated-projects -Dorg.gradle.isolated-projects.diagnostics=true -Pkotlin.npmIsolatedProjectsSupport=Preview --stacktrace
     steps: &lane-steps
       - *harden
       - *checkout

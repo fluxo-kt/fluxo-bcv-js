@@ -175,7 +175,9 @@ checks/dual/sweep
 # js-only = Gradle 7.6: needs JDK 17 and the plugin published first
 ./gradlew :plugin:publishAllPublicationsToChecksRepository
 (cd checks/js-only && JAVA_HOME=<jdk17> ./gradlew apiCheck)
-(cd checks/isolated && ./gradlew apiDump apiCheck --dry-run --isolated-projects -Pkotlin.npmIsolatedProjectsSupport=Preview)
+# isolated: without the diagnostics flag it passes on a violation, because
+# Gradle throws it and the plugin's `safe { }` swallows the exception.
+(cd checks/isolated && ./gradlew apiDump apiCheck --dry-run --isolated-projects -Dorg.gradle.isolated-projects.diagnostics=true -Pkotlin.npmIsolatedProjectsSupport=Preview)
 
 ./updateBaseline                 # refresh ALL baselines (root + checks/*)
                                  # api dumps + dependency-guard
