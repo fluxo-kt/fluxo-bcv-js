@@ -23,6 +23,9 @@ complexity:
     ignoreOverridden: true
 
 style:
+  # A work note is not a defect: it must never fail a build.
+  ForbiddenComment:
+    active: false
   LoopWithTooManyJumpStatements:
     maxJumpCount: 2
   MaxLineLength:
@@ -32,3 +35,13 @@ naming:
   NoNameShadowing:
     # False positives with SAM receiver usage
     active: false
+
+# Detekt's ktlint rules do not read `.editorconfig` and assume 120 columns, so
+# without this they ask to join lines that then break this repo's 100-column limit.
+ktlint:
+  ArgumentListWrapping:
+    maxLineLength: 100
+  FunctionSignature:
+    maxLineLength: 100
+  MaximumLineLength:
+    maxLineLength: 100

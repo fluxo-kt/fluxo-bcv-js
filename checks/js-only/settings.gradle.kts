@@ -26,3 +26,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "check-js-only"
+
+includeBuild("convention-plugin")

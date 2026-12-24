@@ -5,6 +5,15 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+### Fixed
+- Convention plugins (`buildSrc` or an included build with `kotlin-dsl`) can
+  now reference `FluxoBcvTsPlugin` and `FluxoBcvTsExtension` on every
+  supported Gradle, 7.6 included. Before, Gradle older than 8.3 refused the
+  plugin's jar ("Module was compiled with an incompatible version of Kotlin")
+  unless the build added `-Xskip-metadata-version-check`. The two types are now
+  Java, so the Kotlin version this plugin is built with no longer affects
+  your build. Names and signatures are unchanged.
+
 ### Updated
 - java-diff-utils 4.18, the plugin's only runtime dependency.
 

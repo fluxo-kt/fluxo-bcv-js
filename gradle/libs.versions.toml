@@ -34,19 +34,14 @@ bcvMiddle = "0.16.3"
 diffutils = "4.18"
 
 # Java/Kotlin compatibility, aligned with BCV.
-# `kotlinLangVersion` is the lowest source-language version the
-# Kotlin 2.3+ compiler still accepts. Consumer runtime compat for
-# `kotlinMin = 1.7.22` is preserved via JVM bytecode target 1.8 plus
-# `-Xskip-metadata-version-check` (build.gradle.kts), NOT via source
-# language version. Kotlin 2.3 dropped `languageVersion = 1.7/1.8`.
-# 2.0 is also the ceiling for the Gradle 7.6 floor: with 2.1 or 2.2 the
-# jar's `META-INF/*.kotlin_module` fails to parse ("invalid tag (zero)")
-# when Gradle 7.6's embedded Kotlin 1.7.10 compiles a consumer build
-# script, so `checks/js-only` fails (measured on Kotlin 2.4.20).
+# `kotlinLangVersion` follows the build-side Kotlin. It does not decide which
+# Gradle or Kotlin a consumer needs: the public types are Java, the jar has no
+# `.kotlin_module`, and bytecode stays Java 8. `checks/js-only` proves that on
+# the Gradle 7.6 floor (embedded Kotlin 1.7.10).
 # https://github.com/Kotlin/binary-compatibility-validator/blob/0.13.2/build.gradle.kts#L101
 javaLangTarget = "1.8"
-kotlinLangVersion = "2.0"
-kotlinApiVersion = "2.0"
+kotlinLangVersion = "2.5"
+kotlinApiVersion = "2.5"
 
 # Kotlin version, aligned with BCV
 # https://github.com/Kotlin/binary-compatibility-validator/blob/0.13.2/gradle.properties#L4
@@ -56,8 +51,7 @@ kotlinApiVersion = "2.0"
 # emit bytecode/metadata quirks that leak into the published plugin
 # JAR. `kotlin` also drives `checks/dual` (a consumer cell on the newest
 # stable release).
-# toolchain: hold on 2.4.x, the last Kotlin accepting `kotlinLangVersion = 2.0`: 2.5.0 fails `:plugin:compileKotlin` with "Language version 2.0 is no longer supported" (ROADMAP.md item).
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlinMin = "1.7.22"
 # `kotlinLatest` drives `checks/latest` and `checks/kgp-only` only — not the
 # published JAR — so tracking the newest Kotlin preview is acceptable. The

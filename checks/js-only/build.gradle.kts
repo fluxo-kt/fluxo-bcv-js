@@ -14,9 +14,7 @@ kotlin {
 }
 
 // Proves a consumer build script compiles against the plugin's extension on the
-// Gradle floor. Only build scripts: Gradle 7.6 compiles them without the Kotlin
-// metadata version check, while a `kotlin-dsl` convention plugin on Gradle < 8.4
-// rejects the extension's metadata 2.0 (see README "Compatibility").
+// Gradle floor. `convention-plugin/` proves the stricter case, compiled plugins.
 fluxoBcvTs {
     wireToKgpAbi.set(false)
 }
@@ -37,4 +35,7 @@ dependencyGuard {
 // A green `check` must mean the `.d.ts` baselines were compared: name the plugin's
 // tasks explicitly so a silently skipped target fails task-graph resolution
 // ("Task with path '…' not found") instead of passing on nothing.
-tasks.named("check") { dependsOn("tsApiCheck") }
+tasks.named("check") {
+    dependsOn("tsApiCheck")
+    dependsOn(gradle.includedBuild("convention-plugin").task(":compileKotlin"))
+}

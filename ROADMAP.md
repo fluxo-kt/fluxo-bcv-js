@@ -11,17 +11,11 @@ Highest consequence first.
   the release (v0.23.1 predates the action, so actions-up would pin a tag
   without it).
 
-- Kotlin 2.5.0 removed `kotlinLangVersion = 2.0` ("Language version 2.0 is
-  no longer supported; use version 2.2 or greater"), so build-side `kotlin`
-  is held on 2.4.21 while `kotlinLatest` tracks 2.5. Raising the language
-  version breaks the Gradle 7.6 floor (reason in
-  `gradle/libs.versions.toml`), so moving the compiler to 2.5+ needs one of:
-  raise the Gradle
-  floor (needs a ruling; first find the lowest Gradle whose embedded Kotlin
-  reads the new module file), or ship the jar without
-  `META-INF/*.kotlin_module` (only internal top-level functions need it;
-  unproven). Before the move, check that CodeQL's bundled Kotlin ceiling
-  covers the new version: CodeQL builds the plugin at build-side Kotlin.
+- Check in `check` that every Kotlin stdlib member the jar links to exists in
+  1.7.10, the version embedded in the Gradle 7.6 floor. `checks/js-only` only
+  catches a missing one on code paths it runs; 1.1.0 shipped with such a crash
+  (`kotlin.enums`). Comparing the jar's constant pool with that stdlib finds
+  every case.
 - `reviewdog/action-actionlint` stays at v1.79.1 until `actions-up` accepts a
   newer tag (reason beside the pin in `.github/workflows/actionlint.yml`).
   Close the Dependabot PRs that bump it.

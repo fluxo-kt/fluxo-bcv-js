@@ -3,8 +3,8 @@
 Tiny single-purpose Gradle plugin: adds TypeScript `.d.ts` API dump/check
 support to KotlinX Binary Compatibility Validator (BCV) for Kotlin/JS and
 Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
-(Kotlin/binary-compatibility-validator#42). Public surface is exactly one
-class — `fluxo.bcvts.FluxoBcvTsPlugin`. Plugin ID:
+(Kotlin/binary-compatibility-validator#42). Public surface: `FluxoBcvTsPlugin` and
+`FluxoBcvTsExtension` in `fluxo.bcvts`, both Java. Plugin ID:
 `io.github.fluxo-kt.binary-compatibility-validator-js`.
 
 ## Vibe & principles
@@ -27,6 +27,14 @@ class — `fluxo.bcvts.FluxoBcvTsPlugin`. Plugin ID:
 - **Don't fight BCV; integrate.** Re-use BCV task names/groups; piggy-back
   on `apiDump`/`apiCheck` lifecycle. Custom tasks only where reflection
   into `KotlinApiCompareTask` would be too brittle.
+- **Everything a consumer's build can reference is Java
+  (`src/main/java`); the implementation is Kotlin and `internal`.** Consumer
+  build logic is compiled by the Kotlin embedded in the CONSUMER's Gradle, which
+  rejects a jar holding metadata of a newer Kotlin. With no metadata on the
+  public types and no `.kotlin_module` in the jar, this build's compiler and
+  language version move freely. NEVER add a public Kotlin declaration: it ties
+  consumers' Gradle to our compiler again. `checks/js-only/convention-plugin`
+  fails when that happens.
 - **CC-friendly Kotlin DSL.** Configuration cache is on. Capture
   providers/values into local vals; never close over `Project`/`Task` in
   `doLast` blocks.
@@ -52,7 +60,8 @@ class — `fluxo.bcvts.FluxoBcvTsPlugin`. Plugin ID:
   coordinate's `.pom` from jitpack.io; it must return 200. The Portal
   consumer uses `plugins { id(…) version }` (the plugin id), never this raw
   coordinate.
-- `fluxo-bcv-js/src/main/kotlin/fluxo/bcvts/` — all sources, single package.
+- `fluxo-bcv-js/src/main/{java,kotlin}/fluxo/bcvts/` — public types in Java,
+  implementation in Kotlin, single package.
 - `fluxo-bcv-js/api/plugin.api` — JVM API baseline of the plugin itself.
 - `checks/latest/` — composite-build smoke, newest Kotlin+BCV, KMP
   (`jvm + js + wasmJs + wasmWasi`; no native target, see its build script), root's Gradle.
@@ -104,7 +113,7 @@ class — `fluxo.bcvts.FluxoBcvTsPlugin`. Plugin ID:
   4-space indent, trailing comma allowed.
 
 ## Source files (key ones)
-- `FluxoBcvTsPlugin.kt` — entry. Waits for KMP or legacy KJS, then in
+- `FluxoBcvTsPlugin.java` — entry, delegates to `TsApiValidation.kt`, which waits for KMP or legacy KJS, then in
   `afterEvaluate` `resolveTrigger` picks the validator (external BCV or
   KGP-embedded, per `preferEmbedded`, with the BCV < 0.15 safety refusal),
   prints the lifecycle line and calls `configureTsApiTasks(useEmbedded)`.
@@ -224,7 +233,7 @@ pre-bump revision: (1) `:plugin:apiCheck` (JVM ABI — signatures only);
 (3) `:plugin:generateMetadataFileForPluginMavenPublication` (`.module` —
 the *primary* contract for Gradle consumers; the POM defers to it); and
 (4) the emitted **bytecode major version** (must stay `52`/Java 8 — the
-basis of the Gradle-7.6+/old-runtime compat claim; `:plugin:compileKotlin`
+basis of the Gradle-7.6+/old-runtime compat claim; `:plugin:classes`
 fails on any other major, so a green build covers it). `apiCheck` alone is insufficient:
 it sees neither the POM/metadata dep declarations nor the bytecode target.
 A new Kotlin minor can trip a `[fluxo-kmp-conf] … JVM target may be
@@ -232,9 +241,8 @@ silently capped … extend the table` warning — benign **only** because we
 target the 1.8 floor (capping limits the ceiling, not the floor); verify
 channel (4), don't trust the warning's "silently". Pair the bump with
 `kotlinLatest`: when the RC it tracked
-goes GA, move build-side onto the GA (unless that compiler rejects
-`kotlinLangVersion`: then build-side stays, see the comment above `kotlin`
-in the catalog and ROADMAP.md) **and** advance `kotlinLatest` to the
+goes GA, move build-side `kotlin`, `kotlinLangVersion` and
+`kotlinApiVersion` onto it **and** advance `kotlinLatest` to the
 next preview (or the GA itself if none exists yet) so `checks/latest`
 keeps testing the newest available, not a superseded prerelease. Refresh
 dependency-guard baselines with `./updateBaseline` (a `kotlin` bump

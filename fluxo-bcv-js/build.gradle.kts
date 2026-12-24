@@ -136,11 +136,12 @@ tasks.named("check") { dependsOn("detektMain", "lint") }
 // floor, still runs on Java 8, and no lane does. fluxo-kmp-conf applies `javaLangTarget`
 // (version catalog) and has changed defaults silently before; `useJdkRelease` does not
 // stop a raised target (`javaLangTarget = "11"` compiles cleanly with it on).
-// A build-cache hit skips this action, but a changed target changes the cache key.
-tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
-    val classesDir = destinationDirectory
+// Checked on `classes`, so it covers both the Java and the Kotlin output.
+tasks.named("classes") {
+    val classFiles = sourceSets.main.get().output.classesDirs.asFileTree
+        .matching { include("**/*.class") }
     doLast {
-        val raised = classesDir.get().asFileTree.matching { include("**/*.class") }.filter { f ->
+        val raised = classFiles.filter { f ->
             f.inputStream().use { it.skip(6); (it.read() shl 8) or it.read() } != 52
         }.files
         check(raised.isEmpty()) {
@@ -149,6 +150,13 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
         }
     }
 }
+
+// `.kotlin_module` only tells Kotlin compilers about top-level functions, and the
+// plugin has no public ones. Its format follows this build's Kotlin, and an older
+// Kotlin reading the jar (any Gradle whose embedded Kotlin compiles consumer build
+// logic) refuses the whole jar over it. With the public types in Java, dropping it
+// makes the compiler version of this build invisible to consumers.
+tasks.named<Jar>("jar") { exclude("META-INF/*.kotlin_module") }
 
 configurations.implementation {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")

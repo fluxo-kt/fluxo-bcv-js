@@ -207,10 +207,10 @@ jobs:
           # dependency-guard). Unqualified `dependencyGuard`: the root project
           # has no `check` task, so its buildscript-classpath baseline
           # (dependencies/classpath.txt) is verified only when named here.
-          # No `--warning-mode=fail`: third-party plugins still call Gradle
-          # APIs deprecated for removal (Detekt 1.23: `ReportingExtension.file`;
-          # BCV: `Configuration.setVisible`). Re-check with
-          # `--warning-mode=all` after bumping either.
+          # No `--warning-mode=fail`: plugins we apply still call Gradle APIs
+          # deprecated for removal (`Configuration.setVisible`; fluxo-kmp-conf's
+          # `checkPluginPortalMetadata` reads `Project` at execution time).
+          # Re-check with `--warning-mode=all` after a plugin or Gradle bump.
           - lane: root
             dir: .
             run: ./gradlew build assemble check dependencyGuard --continue --stacktrace --scan

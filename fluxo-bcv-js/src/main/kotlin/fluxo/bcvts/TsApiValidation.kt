@@ -23,27 +23,21 @@ private const val ENABLE_ABI_VALIDATION_HINT =
         "`kotlin { abiValidation { enabled.set(true) } }` (Kotlin 2.2/2.3), " +
         "with @OptIn(ExperimentalAbiValidation::class)"
 
-public class FluxoBcvTsPlugin : Plugin<Project> {
-    private companion object {
-        // Single-fire latch key. `plugins.withId(...)` may fire once for
-        // each of KMP/KJS (mutually exclusive in practice, but the
-        // contract here is "exactly one trigger registration"), so we
-        // gate via project extras to keep the lifecycle observable
-        // single-shot for `checks/dual`.
-        private const val TRIGGER_FLAG = "fluxo.bcvts.triggerRegistered"
+/** Implementation behind [FluxoBcvTsPlugin]: picks the validator and wires the `.d.ts` tasks. */
+internal object TsApiValidation {
+    // Single-fire latch key. `plugins.withId(...)` may fire once for
+    // each of KMP/KJS (mutually exclusive in practice, but the
+    // contract here is "exactly one trigger registration"), so we
+    // gate via project extras to keep the lifecycle observable
+    // single-shot for `checks/dual`.
+    private const val TRIGGER_FLAG = "fluxo.bcvts.triggerRegistered"
 
-        // DSL key for the public extension. Consumers write
-        // `fluxoBcvTs { preferEmbedded.set(true) }`. Standard Gradle
-        // camelCase convention. Kept `private` (symmetric with
-        // `TRIGGER_FLAG`) — the const is only referenced inside this
-        // file; `public` inside a `private companion object` would
-        // emit a Java-accessible static field that Kotlin consumers
-        // could not import anyway, which is an unintentional ABI
-        // asymmetry.
-        private const val EXTENSION_NAME: String = "fluxoBcvTs"
-    }
+    // DSL key for the public extension. Consumers write
+    // `fluxoBcvTs { preferEmbedded.set(true) }`. Standard Gradle
+    // camelCase convention.
+    private const val EXTENSION_NAME: String = "fluxoBcvTs"
 
-    override fun apply(target: Project) {
+    fun activate(target: Project) {
         // Register the public extension synchronously, BEFORE any
         // `withId` listener fires. Consumers can then configure
         // `fluxoBcvTs { … }` in their build script and the trigger
@@ -64,7 +58,7 @@ public class FluxoBcvTsPlugin : Plugin<Project> {
         // The plugin still needs Kotlin (KMP or legacy KJS) for target
         // discovery. The validator source — external BCV plugin or
         // KGP-embedded abiValidation — is resolved *inside*
-        // `registerTrigger`'s `afterEvaluate`, so either path can fire
+        // `registerTriggerOnce`'s `afterEvaluate`, so either path can fire
         // the pipeline.
         val action = Action<Plugin<Any>> { target.registerTriggerOnce() }
         target.plugins.withId(PLUGIN_ID_KMP, action)
