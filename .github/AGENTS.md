@@ -176,6 +176,7 @@ advisory tooling earns its keep only when findings are actionable for THIS repo
   bundles (OIDC identity stays `release.yml@refs/tags/v*`). Eliminates "tag
   pushed but downstream step failed → can't re-push the same tag": delete tag,
   re-tag, re-push.
+- **The tag push is the whole release decision: the run's last step publishes the GitHub Release** that `gh_release` opened as a draft, once the plugin and signatures are up. NEVER end a release run green with the draft still hidden.
 - **`dev.sigstore.sign 2.x` writes `.sigstore.json`** (v0.x `.sigstore`, v1.x
   `.sigstore.bundle`, v2.x `.sigstore.json`). release.yml's asset-attach `find`
   covers all three via alternation — keep the union on bumps, do NOT narrow.

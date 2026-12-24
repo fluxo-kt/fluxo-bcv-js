@@ -228,3 +228,21 @@ jobs:
           # `--clobber` overwrites on re-run (e.g. tag-retry); strictly
           # safer than letting upload fail.
           gh release upload "$GITHUB_REF_NAME" --clobber "${upload_files[@]}"
+
+      # `gh_release` creates the release as a draft so nobody sees it before the
+      # plugin and its signatures are up. Runs only when every step above passed.
+      # Without it the run ends green while the release stays hidden: v1.3.1 was on
+      # the Plugin Portal for weeks with GitHub still showing 1.3.0 as latest.
+      - name: Publish the GitHub Release
+        if: github.repository == 'fluxo-kt/fluxo-bcv-js'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release edit "$GITHUB_REF_NAME" --draft=false
+          DRAFT=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)
+          if [ "$DRAFT" != "false" ]; then
+            echo "::error::Release $GITHUB_REF_NAME is still a draft (isDraft=$DRAFT)."
+            exit 1
+          fi
