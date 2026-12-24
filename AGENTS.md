@@ -179,7 +179,7 @@ checks/dual/sweep
 `mavenLocal()` and the snapshot version.
 
 ## JDKs
-CI matrix runs **JDK 21 (Temurin)** on macOS/Ubuntu/Windows for `build.yml`.
+CI matrix runs **JDK 21 (Temurin)** on Ubuntu/Windows for `build.yml`.
 `release.yml` and `baselines.yml` also use **JDK 21**. JitPack uses
 **openjdk21**. Local dev: 21 matches all CI surfaces. Stay on 21 while
 `checks/middle` pins Gradle 8.14.x: running Gradle on JDK 25 needs Gradle 9.1+

@@ -41,7 +41,8 @@ supply-chain fix CLEARS them once it ff-merges to `dev`; no `main` round-trip.
 Protects `dev`+`main`. **NO in-repo file** (GitHub-side config) — query via
 `gh api repos/<owner>/<repo>/rulesets` (don't hardcode the numeric id; it
 changes on recreate). Required contexts = EXACTLY the names of build.yml's
-`verdict-*` jobs, `Build and check on {ubuntu,macos,windows}`. Each verdict
+`verdict-*` jobs, `Build and check on {ubuntu,windows}` (why no macOS:
+comment above `jobs:` there). Each verdict
 `needs:` only its own OS's lane jobs (one job per lane, so wall time is the
 slowest lane), keeping each context true for its OS. Each is pinned `integration_id: 15368`
 (github-actions) so a same-named context from another app can't satisfy the
@@ -74,8 +75,8 @@ HEAD, so upstream drift on an unchanged `dev` can turn the shields badge red. Th
 shields badge reads dev HEAD's per-SHA check status (same source the ruleset
 gates on, always fresh, zero compute):
 `…/github/check-runs/<owner>/<repo>/dev?nameFilter=Build%20and%20check%20on%20ubuntu&label=Build`.
-`nameFilter` is EXACT-match → pins ubuntu (every OS runs the same lanes; all 3
-OS are ruleset-required on an immutable-between-merges `dev` ⇒ ubuntu-green ⟺
+`nameFilter` is EXACT-match → pins ubuntu (both OSes run the same lanes; both
+are ruleset-required on an immutable-between-merges `dev` ⇒ ubuntu-green ⟺
 all-green, except owner bypass pushes; EXCLUDES advisory CodeQL). A job rename detaches the
 badge → renders grey "unknown" (NOT red) → update `nameFilter` in lockstep.
 Tracks `dev`, not `main`.

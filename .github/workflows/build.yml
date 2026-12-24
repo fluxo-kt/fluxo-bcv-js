@@ -10,7 +10,7 @@ on:
   # Removed deliberately; never re-add a base filter that hides `dev` PRs.
   #
   # NO path filter (`paths`/`paths-ignore`) here, deliberately: the branch
-  # ruleset requires the `Build and check on {ubuntu,macos,windows}`
+  # ruleset requires the `Build and check on {ubuntu,windows}`
   # contexts to pass before merge. A path-skipped workflow emits NO check
   # runs, so those required contexts would never report and EVERY docs-only
   # PR would be permanently BLOCKED from merge (empirically reproduced on
@@ -88,11 +88,17 @@ env:
 
 # Layout: one job per (OS, lane) so wall time is the slowest lane, not the sum
 # of all lanes (a routine lane must stay under 5 minutes). The ruleset requires
-# the contexts `Build and check on {ubuntu,macos,windows}`, so per-OS `verdict-*`
+# the contexts `Build and check on {ubuntu,windows}`, so per-OS `verdict-*`
 # jobs carry those exact names and depend only on their own OS's lanes: each
 # context stays true for its OS. Lane jobs share one anchored strategy and step
 # list (GitHub supports anchors but not `<<:` merge keys, so only `runs-on`
 # differs per OS job).
+#
+# No macOS lanes: the plugin is JVM code with nothing macOS-specific, no code
+# defect is known that only a macOS lane caught (Windows lanes did catch their
+# own), and GitHub often fails to start hosted macOS runners, which blocked merges
+# through a required check that had run nothing. Bring them back for a defect that
+# only macOS shows.
 jobs:
   # Gradle-free repository guards, once per run instead of once per lane.
   preflight:
@@ -337,17 +343,6 @@ jobs:
             build/*-merged.*
           compression-level: 9
 
-  lanes-macos:
-    name: 'macos: ${{ matrix.lane }}'
-    runs-on: macos-latest
-    if: ${{ !contains(github.event.head_commit.message, 'ci skip') }}
-    timeout-minutes: 10
-    env:
-      GRADLE_BUILD_ACTION_CACHE_DEBUG_ENABLED: false
-      GITHUB_DEPENDENCY_GRAPH_ENABLED: false
-    strategy: *lanes
-    steps: *lane-steps
-
   lanes-windows:
     name: 'windows: ${{ matrix.lane }}'
     runs-on: windows-latest
@@ -394,16 +389,6 @@ jobs:
               issue_number: context.issue.number, owner: context.repo.owner, repo: context.repo.repo,
               body: `❌ ${GH_WORKFLOW} [failed](${RUN_URL}) on ${OS}.`,
             })
-
-  verdict-macos:
-    name: Build and check on macos
-    needs: [preflight, lanes-macos]
-    if: ${{ !cancelled() && !contains(github.event.head_commit.message, 'ci skip') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    env:
-      OS: macos
-    steps: *verdict-steps
 
   verdict-windows:
     name: Build and check on windows
