@@ -78,9 +78,9 @@ echo "=======> checks/dual"
 cd ../dual || exit 111
 pwd
 ./gradlew ${COMMON_TASKS} || EXIT_CODE=112
-# Embedded-mode baselines (`api/ts`, `api/wasmTs`), which checks/dual/sweep
-# checks separately; the default run above writes only BCV's `api/` layout.
-./gradlew ${COMMON_TASKS} -PpreferEmbedded=true || EXIT_CODE=112
+# External-mode baselines (BCV's `api/` layout), which checks/dual/sweep checks
+# separately; the default run above is embedded and writes `api/ts`, `api/wasmTs`.
+./gradlew ${COMMON_TASKS} -PpreferEmbedded=false || EXIT_CODE=112
 
 echo ""
 echo "=======> checks/js-only"
