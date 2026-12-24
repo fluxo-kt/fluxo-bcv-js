@@ -25,7 +25,6 @@ import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 // WASM WASI is incompatible with the TS generation in Kotlin 2.0.0.
 private const val ALLOW_WASM_WASI = false
 
-
 /**
  * A path to a directory containing an API dump.
  * The path should be relative to the project's root directory
@@ -48,7 +47,6 @@ internal val ApiValidationExtension?.apiDumpDirectoryCompat: String
 
 private const val DEFAULT_API_DIR = "api"
 
-
 /**
  * Get the extension manually instead of `kotlinExtension` helper to support old Kotlin.
  *
@@ -58,7 +56,6 @@ private const val DEFAULT_API_DIR = "api"
  */
 internal val Project.kotlinExtensionCompat: KotlinProjectExtension
     get() = extensions.getByName("kotlin") as KotlinProjectExtension
-
 
 /** True iff Kotlin can emit `.d.ts` for this target (so it gets TS API tasks). */
 internal val KotlinTarget.isTsCompat: Boolean
@@ -113,14 +110,12 @@ internal val KotlinTarget.jsCompilationsCompat: NamedDomainObjectContainer<out K
                 // That failure means "already enabled", so it must never discard
                 // the compilations (sharing one `safe { }` silently dropped every
                 // JS target of such consumers).
-                /** @see KotlinJsTargetDsl.generateTypeScriptDefinitions */
                 safe { generateTypeScriptDefinitionsCaller() }
                 return compilations
             }
         }
         return null
     }
-
 
 /** @see KotlinJsTargetDsl.generateTypeScriptDefinitions */
 @Volatile
@@ -143,7 +138,6 @@ internal val generateTypeScriptDefinitionsCaller: (KotlinJsTargetDsl.() -> Unit)
     return@run {}
 }
 
-
 /** @see ApiValidationExtension */
 internal val Project.apiValidationExtensionOrNull: ApiValidationExtension?
     get() {
@@ -156,7 +150,6 @@ internal val Project.apiValidationExtensionOrNull: ApiValidationExtension?
             .map { it.extensions.findByType(clazz) }
             .firstOrNull { it != null } as ApiValidationExtension?
     }
-
 
 /** @see KotlinJsCompilation.binaries */
 @Suppress("IdentifierGrammar")
@@ -189,7 +182,6 @@ internal val KJsCompBinariesCaller: (KotlinJsCompilation.() -> KotlinJsBinaryCon
 internal val KotlinJsCompilation.binariesCompat: KotlinJsBinaryContainer?
     get() = safe { KJsCompBinariesCaller(this) }
 
-
 /**
  * `generateTs` is a plain Kotlin `var` (public getter, no `@JvmField`)
  * wherever it exists (`JsBinaries.kt` at KGP v1.8.22, v1.9.x); older KGP
@@ -211,7 +203,6 @@ internal val JsIrBinaryGenerateTsCaller: (JsIrBinary.() -> Boolean?) = run {
 /** @see JsIrBinary.generateTs */
 internal val JsIrBinary.generateTsCompat: Boolean?
     get() = safe { JsIrBinaryGenerateTsCaller(this) }
-
 
 // Both direct call paths are compile-time poison under Kotlin 2.3+:
 // `KotlinJsIrLink.mode` is ERROR-level deprecated (KT-81010, Kotlin
@@ -257,7 +248,6 @@ private val KotlinJsIrLinkModeCompatCaller: KotlinJsIrLink.() -> KotlinJsBinaryM
 internal val KotlinJsIrLink.modeCompat: KotlinJsBinaryMode?
     get() = safe { KotlinJsIrLinkModeCompatCaller(this) }
 
-
 // KGP 2.5 (checked on 2.5.0-RC2) moves a binary's `.d.ts` out of its link task into a
 // dedicated `KotlinJsDtsGenerationTask` (`<target><Binary>GenerateTypeScriptDefinitions`,
 // output folder `typescript-definitions/`); the production library link then writes
@@ -279,7 +269,6 @@ internal fun Project.dtsGenerationTaskCompat(
     return if (name in tasks.names) tasks.named(name) else null
 }
 
-
 // KGP-embedded ABI validation lookup (Kotlin 2.2+; @OptIn(ExperimentalAbiValidation::class)).
 // Fully reflective: types and package paths drift across Kotlin
 // versions, and consuming the typed `AbiValidationMultiplatformExtension`
@@ -292,7 +281,6 @@ internal fun Project.dtsGenerationTaskCompat(
 // renamed key has shipped in every supported `kotlinLatest`. KGP 2.4.20+
 // registers none of them (only the `kotlin.abiValidation` getter exists).
 private val ABI_EXT_NAMES = arrayOf("abiValidation", "kotlinAbi")
-
 
 private fun Any.findAbiExt(): Any? {
     val ea = this as? ExtensionAware ?: return null
@@ -406,7 +394,6 @@ private fun Any.abiScopes(): List<Any> {
 internal val Project.kgpAbiValidationEnabledCompat: Boolean
     get() = abiValidationEnabled()
 
-
 // Reflective compat seams: swallow API-drift exceptions, propagate JVM
 // errors. The narrow catch set is the contract; `Throwable` would absorb
 // `OutOfMemoryError`, `StackOverflowError`, `VirtualMachineError`,
@@ -417,14 +404,12 @@ internal val Project.kgpAbiValidationEnabledCompat: Boolean
 // `KotlinTarget.jsCompilationsCompat`; introducing a `@PublishedApi`
 // internal logger or helper would leak into the plugin's BCV baseline
 // (BCV 0.14 `nonPublicMarkers` applies at class scope, not method scope).
-internal inline fun <R> safe(body: () -> R): R? {
-    return try {
-        body()
-    } catch (_: LinkageError) {
-        null
-    } catch (_: ReflectiveOperationException) {
-        null
-    } catch (_: RuntimeException) {
-        null
-    }
+internal inline fun <R> safe(body: () -> R): R? = try {
+    body()
+} catch (_: LinkageError) {
+    null
+} catch (_: ReflectiveOperationException) {
+    null
+} catch (_: RuntimeException) {
+    null
 }

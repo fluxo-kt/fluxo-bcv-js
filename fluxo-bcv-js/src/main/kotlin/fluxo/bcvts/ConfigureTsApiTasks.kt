@@ -29,7 +29,6 @@ import org.jetbrains.kotlin.gradle.targets.js.ir.JsBinary
 import org.jetbrains.kotlin.gradle.targets.js.ir.JsIrBinary
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
 
-
 // `.d.ts` is the canonical TypeScript declaration extension; `.d.mts`
 // is its ECMAScript Module sibling — same declaration grammar, different
 // module-resolution semantics. Kotlin/Wasm-JS emits `.d.mts` (since
@@ -59,7 +58,6 @@ private val BCV_PLATFORMS = arrayOf(
 private fun apiCheckEnabled(projectName: String, bcv: ApiValidationExtension?): Boolean =
     bcv == null || (!bcv.validationDisabled && projectName !in bcv.ignoredProjects)
 
-
 /**
  *
  * @see kotlinx.validation.BinaryCompatibilityValidatorPlugin.configureMultiplatformPlugin
@@ -85,12 +83,14 @@ internal fun Project.configureTsApiTasks(useEmbedded: Boolean) {
         }
 
         is KotlinSingleTargetExtension<*> -> listOf(kotlin.target)
+
         else -> emptyList()
     }
     if (targets.none(KotlinTarget::isTsCompat)) {
         logger.warn(
             "{} checks are disabled for {} as no compatible targets found",
-            KTS_API, path,
+            KTS_API,
+            path,
         )
     }
 
@@ -148,7 +148,9 @@ internal fun Project.configureTsApiTasks(useEmbedded: Boolean) {
         val single = bcvTargets.singleOrNull()?.name
         when {
             bcvTargets.size > 1 -> DirConfig.TARGET_DIR
+
             single == null -> DirConfig.COMMON(null)
+
             // A target object can exist without BCV tasks (e.g. an Android
             // target disabled by CI target filtering), so the COMMON wiring
             // to BCV's tasks must be skipped (`tasks.named` would throw). The
@@ -160,6 +162,7 @@ internal fun Project.configureTsApiTasks(useEmbedded: Boolean) {
                     .listFiles { f -> f.name.endsWith(EXT) }?.isNotEmpty() == true
                 if (hasCommonBaseline) DirConfig.COMMON(null) else DirConfig.TARGET_DIR
             }
+
             else -> DirConfig.COMMON(single)
         }
     }
@@ -184,10 +187,7 @@ internal fun Project.configureTsApiTasks(useEmbedded: Boolean) {
     }
 }
 
-private fun Project.configureTarget(
-    target: KotlinTarget,
-    state: FluxoBcvTsState,
-) {
+private fun Project.configureTarget(target: KotlinTarget, state: FluxoBcvTsState) {
     if (!target.isTsCompat) {
         return
     }
@@ -206,7 +206,10 @@ private fun Project.configureTarget(
         }
         logger.warn(
             "{} checks are skipped for {} target '{}': {}",
-            KTS_API, path, target.name, reason,
+            KTS_API,
+            path,
+            target.name,
+            reason,
         )
         return
     }
@@ -262,7 +265,10 @@ private fun Project.configureTarget(
     if (candidates.size > 1) {
         logger.info(
             "{} uses {} for {} target (candidates: {})",
-            KTS_API, linkTask?.name, targetName, candidates.map { it.name },
+            KTS_API,
+            linkTask?.name,
+            targetName,
+            candidates.map { it.name },
         )
     }
     val linkTasks: Set<KotlinJsIrLink> = setOfNotNull(linkTask)
@@ -348,8 +354,8 @@ private fun Project.configureCheckTasks(
     val apiCheck: TaskProvider<out DefaultTask>
 
     fun DefaultTask.configureApiCheckTask() {
-        isEnabled = apiCheckEnabled(project.name, state.bcv)
-            && apiBuildTask.map { it.enabled }.getOrElse(true)
+        isEnabled = apiCheckEnabled(project.name, state.bcv) &&
+            apiBuildTask.map { it.enabled }.getOrElse(true)
         group = VERIFICATION_GROUP
         description = "Checks signatures of public TypeScript API against the " +
             "golden value in API folder for :${project.name}"
@@ -414,7 +420,9 @@ private fun Project.configureCheckTasks(
                 if (file.delete()) {
                     logger.info(
                         " >> Removed {} file for compatibility with '{}' task: {}",
-                        KTS_API, bcvCheckTaskName, file,
+                        KTS_API,
+                        bcvCheckTaskName,
+                        file,
                     )
                 }
             }

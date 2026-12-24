@@ -11,12 +11,10 @@ import org.gradle.api.tasks.TaskContainer
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.util.GradleVersion
 
-
 internal inline fun <reified T : Task> Project.task(
     name: String,
     configuration: Action<T>,
 ): TaskProvider<T> = tasks.register(name, T::class.java, configuration)
-
 
 /**
  * Compatibility method for Gradle 8.6+ and older.
@@ -69,7 +67,6 @@ internal fun <T : Task, R : T> TaskCollection<T>.namedCompat(
 private inline fun <T> uncheckedCast(obj: Any?): T = obj as T
 
 private val HAS_NEW_NAMED_METHOD = GradleVersion.current() >= GradleVersion.version("8.6")
-
 
 internal fun TaskContainer.maybeRegister(
     name: String,

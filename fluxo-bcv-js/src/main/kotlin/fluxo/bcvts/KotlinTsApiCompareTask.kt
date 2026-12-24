@@ -4,7 +4,6 @@ package fluxo.bcvts
 
 import com.github.difflib.DiffUtils
 import com.github.difflib.UnifiedDiffUtils
-import java.io.File
 import org.gradle.api.DefaultTask
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
@@ -14,6 +13,7 @@ import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import java.io.File
 
 /**
  * A custom version of [kotlinx.validation.KotlinApiCompareTask].
@@ -90,18 +90,19 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
         val diff = compareFiles(expectedFile, actualFile)
         if (!diff.isNullOrBlank()) {
             error(
-                "API check failed for project $path.\n" +
-                    "$diff\n\n " +
-                    "You can run $path:apiDump task to overwrite API declarations",
+                listOf(
+                    "API check failed for project $path.",
+                    diff,
+                    "",
+                    " You can run $path:apiDump task to overwrite API declarations",
+                ).joinToString("\n"),
             )
         } else if (logger.isDebugEnabled) {
             logger.debug(" >> {} API check passed for project {}", actualFile.name, path)
         }
     }
 
-    private fun File.relativeDirPath(): String {
-        return toRelativeString(rootDir) + File.separator
-    }
+    private fun File.relativeDirPath(): String = toRelativeString(rootDir) + File.separator
 
     private fun compareFiles(checkFile: File, builtFile: File): String? {
         val checkText = checkFile.readText()

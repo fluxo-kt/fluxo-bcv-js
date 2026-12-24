@@ -52,7 +52,7 @@ fkcSetupGradlePlugin(
     // the published jar up in Gradle 7.6's own stdlib instead.
     useJdkRelease = true
     // fluxo-kmp-conf 0.13+ defaults both to false: without them `check` runs
-    // neither Detekt (`detekt.yml`, `detekt-baseline.xml`) nor Android Lint
+    // neither Detekt (`detekt.yml`) nor Android Lint
     // for JVM modules, and the CI SARIF uploads stay empty.
     setupVerification = true
     enableGenericAndroidLint = true

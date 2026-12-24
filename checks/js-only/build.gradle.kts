@@ -39,7 +39,7 @@ dependencyGuard {
 
 // The plugin runs on the Kotlin stdlib embedded in the consumer's Gradle, but compiles
 // against the building Gradle's much newer one, so a call the floor lacks compiles and
-// then crashes the consumer; 1.1.0 shipped `kotlin.enums.EnumEntries` that way. Running
+// then crashes the consumer; 1.1.0 shipped `kotlin.enums.EnumEntriesKt` that way. Running
 // the plugin finds only the calls it happens to reach. This looks up every `kotlin.*`
 // class, method and field the published jar links to in this Gradle's own stdlib.
 val checkKotlinStdlibLinks = tasks.register("checkKotlinStdlibLinks") {

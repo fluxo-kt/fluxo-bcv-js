@@ -42,8 +42,8 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
         // No 'group' to hide it from ./gradlew tasks.
         description =
             "Collects built Kotlin TS definitions as API for 'js'" +
-                " compilations of ${project.path}. " +
-                "Complementary task and shouldn't be called manually"
+            " compilations of ${project.path}. " +
+            "Complementary task and shouldn't be called manually"
     }
 
     @TaskAction
@@ -54,6 +54,7 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
                 hasGenerateTypeScriptDefinitions -> ""
                 else -> "and `generateTypeScriptDefinitions()`"
             }
+
             @Suppress("MaxLineLength")
             val message = "No generated Kotlin TS definitions found for $path! " +
                 "$KTS_API verification is not possible. \n" +
