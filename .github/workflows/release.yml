@@ -75,7 +75,9 @@ jobs:
 
   publish_release:
     needs: gh_release
-    runs-on: macos-latest
+    # Not macOS: GitHub regularly fails to start hosted macOS runners, and nothing
+    # published here is OS-specific.
+    runs-on: ubuntu-latest
 
     # Sigstore keyless signing relies on the workflow's GitHub OIDC
     # identity. Without `id-token: write`, `sigstoreSign*Publication`
@@ -167,11 +169,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # bash 3.2 compatibility: macos-latest's `/bin/bash` is
-          # Apple-shipped 3.2 (predates bash 4.0's `mapfile`/
-          # `readarray`). The `while IFS= read -r -d ''` idiom works
-          # on bash 3.0+ — process substitution + NUL-delimited read
-          # is space-, newline-, and unicode-safe.
+          # NUL-delimited read: safe for any file name.
           # File-extension union covers sigstore-java versions:
           # v2.x writes `.sigstore.json` (current); v1.x wrote
           # `.sigstore.bundle`; v0.x wrote bare `.sigstore`. The
