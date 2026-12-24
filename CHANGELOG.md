@@ -5,6 +5,9 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+
+## [1.3.2] - 2026-12-24
+
 ### Fixed
 - Convention plugins (`buildSrc` or an included build with `kotlin-dsl`) can
   now reference `FluxoBcvTsPlugin` and `FluxoBcvTsExtension` on every
@@ -16,6 +19,7 @@
 
 ### Updated
 - java-diff-utils 4.18, the plugin's only runtime dependency.
+- Tested with Kotlin up to 2.5.20-Beta1 and Gradle 9.9.4.
 
 
 ## [1.3.1] - 2026-11-28
@@ -387,6 +391,7 @@ _Minor update release._
 
 ## Notes
 
+[1.3.2]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.2
 [1.3.1]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.1
 [1.3.0]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.0
 [1.2.0]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.2.0
