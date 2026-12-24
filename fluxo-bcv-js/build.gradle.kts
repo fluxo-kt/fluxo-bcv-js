@@ -123,94 +123,9 @@ pluginExt.plugins.named("fluxo-bcv-ts") {
     }
 }
 
-// Pre-flight Plugin Portal metadata gate. Sibling-aligned with
-// fluxo-kmp-conf's `VerifyPluginPortalMetadataTask` (its
-// `build.gradle.kts:617-640`). Eliminates the class of regression
-// where a fluxo-kmp-conf API gap or upstream surface change leaves
-// a publish-time required field blank — historically (1.1.0 release
-// attempt #1) `gradlePlugin.{website,vcsUrl}` were left null by
-// fluxo-kmp-conf 0.14+, surfacing only inside `release.yml`'s
-// `publishPlugins` execution AFTER the signed tag had been pushed.
-// The fields are plugin-publish 2.x's runtime validation plus
-// `project.version` (the marker POM's version). Failing this task is a hard build-gate
-// for both `:check` (PR/push) and `:publishPlugins` (release).
-// Reuses `pluginExt` declared above (single extension lookup).
-val pluginDecl = pluginExt.plugins.named("fluxo-bcv-ts")
-val verifyPluginPortalMetadata = tasks.register("verifyPluginPortalMetadata") {
-    group = "verification"
-    description = "Pre-flight Plugin Portal metadata gate."
-
-    // Lazy Provider captures — Gradle CC serializes them via
-    // `inputs.property`. No eager reads of extensions/project at
-    // config-time, no `project` capture inside `doLast`.
-    // Scope matches sibling's `VerifyPluginPortalMetadataTask`:
-    // `gradlePlugin` + `PluginDeclaration` only. POM/artifactId checks
-    // skipped because `MavenPublication` ('pluginMaven') is registered
-    // by `java-gradle-plugin` AFTER script eval, so an eager `named()`
-    // throws here. The artifactId is gated elsewhere: `checks/js-only`
-    // resolves the published marker, and its dependency-guard baseline
-    // (`dependencies/classpath.txt`) names `fluxo-bcv-ts`.
-    val website = pluginExt.website.orElse("")
-    val vcsUrl = pluginExt.vcsUrl.orElse("")
-    val actualId = pluginDecl.map { it.id.orEmpty() }
-    val displayName = pluginDecl.map { it.displayName.orEmpty() }
-    val description = pluginDecl.map { it.description.orEmpty() }
-    val implClass = pluginDecl.map { it.implementationClass.orEmpty() }
-    val tags = pluginDecl.flatMap { it.tags }
-    val versionProv = project.provider { project.version.toString() }
-    val expectedId = pluginId
-
-    inputs.property("website", website)
-    inputs.property("vcsUrl", vcsUrl)
-    inputs.property("actualId", actualId)
-    inputs.property("displayName", displayName)
-    inputs.property("description", description)
-    inputs.property("implClass", implClass)
-    inputs.property("tags", tags)
-    inputs.property("version", versionProv)
-    inputs.property("expectedId", expectedId)
-    // Verification is never up-to-date — semantics demand re-check.
-    outputs.upToDateWhen { false }
-
-    doLast {
-        val errors = mutableListOf<String>()
-        fun req(field: String, value: String) {
-            if (value.isBlank() || value == "unspecified") {
-                errors += "$field is blank/unspecified"
-            }
-        }
-        req("gradlePlugin.website", website.get())
-        req("gradlePlugin.vcsUrl", vcsUrl.get())
-        val actual = actualId.get()
-        if (actual != expectedId) errors += "plugin.id='$actual', expected='$expectedId'"
-        req("plugin.displayName", displayName.get())
-        req("plugin.description", description.get())
-        req("plugin.implementationClass", implClass.get())
-        if (tags.get().isEmpty()) errors += "plugin.tags is empty"
-        req("project.version", versionProv.get())
-        if (errors.isNotEmpty()) {
-            throw GradleException(
-                "Plugin Portal metadata validation failed:\n" +
-                    errors.joinToString("\n") { "  - $it" } +
-                    "\nFix in fluxo-bcv-js/build.gradle.kts or upstream " +
-                    "fluxo-kmp-conf integration; see AGENTS.md > " +
-                    "\"Surprises & gotchas\" (fluxo-kmp-conf publication setup).",
-            )
-        }
-    }
-}
-
-// Wire as a dependency of every publish-side task so regressions fail
-// fast (before network) AND of `:check` so PR/push CI gates it. Without
-// the `:check` wiring, the class-of-error stays release-time-only.
 tasks.matching { it.name == "publishPlugins" }.configureEach {
-    dependsOn(verifyPluginPortalMetadata)
     dependsOn(tasks.matching { it.name.startsWith("sigstoreSign") })
 }
-tasks.matching { it.name.startsWith("sigstoreSign") }.configureEach {
-    dependsOn(verifyPluginPortalMetadata)
-}
-tasks.named("check") { dependsOn(verifyPluginPortalMetadata) }
 
 // Named so `check` fails ("Task with path 'detektMain' not found") when a
 // fluxo-kmp-conf change stops creating Detekt or Lint tasks; it once turned

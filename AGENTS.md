@@ -194,6 +194,19 @@ verify **all** smoke modules still build: `checks/js-only` (floor),
 `checks/middle` (interior), `checks/latest` (ceiling), `checks/kgp-only`
 (embedded-only), and `checks/dual` (coexistence).
 
+**Every dependency tracks its newest stable version by default; only
+`kotlinLatest` tracks previews.** CI runs no Gradle preview. A version held
+back carries its reason beside the pin and what releases it in `ROADMAP.md`.
+Bump everything in one batch, then run `./updateBaseline` once and explain
+every baseline diff: Dependabot's PRs miss the Develocity pins in `checks/*`
+and cannot refresh API dumps. `checks/*` stay out of `dependabot.yml`:
+their catalogs link to the root one, so each bump would open duplicate PRs.
+
+**Never break these for consumers:** a committed `.d.ts` baseline is never
+deleted or silently moved; the published coordinate, plugin id and
+`trigger=` line format stay; `java-diff-utils` stays the only runtime
+dependency; README and CHANGELOG claim only what a lane tests.
+
 1.1.0 added the dual-mode contract: the plugin activates on EITHER the
 external BCV plugin (1.0.x behaviour) OR KGP-embedded `abiValidation { }`
 (Kotlin 2.2+). External BCV is in **maintenance mode** upstream (bug-fix
@@ -324,10 +337,10 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   from the same source. Never use a `git archive` copy of the previous
   revision as the reference either: it also builds a jar with the
   intrinsics kept.
-- **`:plugin:verifyPluginPortalMetadata` (a `:check` dependency) fails
-  the build when a field `publishPlugins` requires is blank.** Without it
-  such a gap surfaces only inside `release.yml`, after the signed tag is
-  pushed (how 1.1.0 release attempt #1 failed).
+- **fluxo-kmp-conf's `:plugin:checkPluginPortalMetadata` (runs in `check`
+  and before `publishPlugins`) fails the build when a field the Plugin Portal
+  requires is blank.** Never add a local copy: without that task the gap
+  surfaces only in `release.yml`, after the signed tag is pushed.
 - **Detekt and Android Lint run only because `fluxo-bcv-js/build.gradle.kts`
   sets `setupVerification = true` and `enableGenericAndroidLint = true`.**
   fluxo-kmp-conf 0.13+ defaults both to false and says nothing, so dropping
