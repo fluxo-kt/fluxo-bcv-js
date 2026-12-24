@@ -178,10 +178,11 @@ Uses [SemVer](http://semver.org/) for versioning.
 
 ### License
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
 
-This project is licensed under the Apache License, Version 2.0 — see the
-[license](LICENSE) file for details.
+Open source under [MITNC 1.1](LICENSE), the [MIT + No Capture](https://github.com/the-shop/mitnc) license, in every version after 1.3.2. Use, change, ship and sell the plugin freely, unless you are an AI lab that section 2(a) of the license excludes. Checking your library with the plugin puts no license terms on your library, and you can still show the plugin's code to an AI service for your own work.
+
+Code adapted from [BCV][bcv] stays under the [Apache License 2.0](LICENSE-APACHE), as do all versions up to 1.3.2.
 
 
 [bcv]: https://github.com/Kotlin/binary-compatibility-validator

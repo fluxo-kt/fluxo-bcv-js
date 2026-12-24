@@ -6,6 +6,10 @@
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
 ### Changed
+- **The license is now [MITNC 1.1](LICENSE) (MIT + No Capture) instead of Apache 2.0.**
+  Everyone may use, change and sell the plugin except AI labs that section 2(a)
+  excludes. The license has no standard SPDX identifier, so an automated license
+  check may need an exception for it. Versions up to 1.3.2 stay under Apache 2.0.
 - The Plugin Portal now lists the plugin as compatible with Gradle Isolated
   Projects. Its behaviour is unchanged. Kotlin itself supports them in
   multi-module JS and Wasm builds only as a preview, from 2.5.20-Beta1
