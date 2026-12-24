@@ -20,13 +20,11 @@ Highest consequence first.
   floor (needs a ruling; first find the lowest Gradle whose embedded Kotlin
   reads the new module file), or ship the jar without
   `META-INF/*.kotlin_module` (only internal top-level functions need it;
-  unproven).
-- When a Kotlin 2.6 preview appears: move `kotlinLatest` onto it and run
-  `./updateBaseline` (Dependabot's bump PR cannot refresh baselines;
-  procedure in AGENTS.md "Compatibility matrix"). Build-side `kotlin` moves
-  only once the item above is resolved; before it does, check that CodeQL's
-  bundled Kotlin ceiling covers that version: CodeQL builds the plugin at
-  build-side Kotlin.
+  unproven). Before the move, check that CodeQL's bundled Kotlin ceiling
+  covers the new version: CodeQL builds the plugin at build-side Kotlin.
+- `reviewdog/action-actionlint` stays at v1.79.1 until `actions-up` accepts a
+  newer tag (reason beside the pin in `.github/workflows/actionlint.yml`).
+  Close the Dependabot PRs that bump it.
 - Remove `@Incubating` from `FluxoBcvTsExtension` in 1.4.0. 1.2.0 and 1.3.0
   each changed what `preferEmbedded` does, and the promise waits for a
   release that does not; another such change moves it again.
