@@ -11,11 +11,6 @@ Highest consequence first.
   the release (v0.23.1 predates the action, so actions-up would pin a tag
   without it).
 
-- Check in `check` that every Kotlin stdlib member the jar links to exists in
-  1.7.10, the version embedded in the Gradle 7.6 floor. `checks/js-only` only
-  catches a missing one on code paths it runs; 1.1.0 shipped with such a crash
-  (`kotlin.enums`). Comparing the jar's constant pool with that stdlib finds
-  every case.
 - `reviewdog/action-actionlint` stays at v1.79.1 until `actions-up` accepts a
   newer tag (reason beside the pin in `.github/workflows/actionlint.yml`).
   Close the Dependabot PRs that bump it.

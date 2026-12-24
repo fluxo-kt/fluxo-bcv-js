@@ -11,7 +11,7 @@ name: CodeQL
 #
 #   The shipped product is the plugin source only; `checks/*` are throwaway
 #   consumer fixtures, not something to security-scan. So we scope analysis
-#   to `:plugin` (built at the repo's own Kotlin, under the ceiling) and
+#   to `:plugin` (built at the repo's own stable Kotlin) and
 #   isolate it here — mirroring the dependency-submission.yml split:
 #   focused single job, least privilege, decoupled failure domain.
 #
@@ -115,10 +115,12 @@ jobs:
         #                     kotlinc inside the (traced) Gradle process.
         #   --no-build-cache  a cache HIT serves outputs without invoking
         #   --rerun-tasks     kotlinc → "no source code seen" / empty DB.
-        # Scope `:plugin` only — root Kotlin is under the extractor ceiling;
-        # pulling `checks/latest` would compile the RC and fail extraction.
+        # `classes`, not `compileKotlin`: the public types are Java, and only
+        # code compiled here is analysed.
+        # Scope `:plugin` only: `checks/latest` compiles a Kotlin preview, which
+        # the extractor rejects for longest.
         run: >-
-          ./gradlew :plugin:compileKotlin
+          ./gradlew :plugin:classes
           --no-daemon --no-build-cache --rerun-tasks
           -Pkotlin.compiler.execution.strategy=in-process
           --stacktrace

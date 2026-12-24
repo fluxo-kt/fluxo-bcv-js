@@ -143,8 +143,9 @@ The java-kotlin extractor hard-fails (`KotlinVersionTooRecentError`) on Kotlin
 newer than its bundled ceiling — github/codeql pins one compiled extractor per
 Kotlin (`versions.bzl`), no skip switch. While CodeQL ran in `build.yml` it
 traced the `checks/*` smoke builds (compiling `kotlinLatest`, an RC) → killed the
-matrix ~6mo. So it lives alone, builds ONLY `:plugin` (at repo Kotlin, under the
-ceiling; `checks/*` are fixtures, not scan targets). Build step needs
+matrix ~6mo. So it lives alone, builds ONLY `:plugin` (at the repo's
+stable Kotlin; `checks/*` are fixtures, not scan targets), through `classes`
+because the public types are Java and only compiled code is analysed. Build step needs
 `--no-daemon` + `-Pkotlin.compiler.execution.strategy=in-process` (both daemons
 escape tracing) + `--no-build-cache --rerun-tasks` (a cache hit ⇒ empty DB / "no
 source seen"). Action SHA-pinned but `tools:` omitted so the bundle/ceiling

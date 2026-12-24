@@ -192,8 +192,9 @@ see SDKMAN JDKs).
 `useJdkRelease = true` (`-Xjdk-release=1.8`) makes JDK 9+ API calls a compile
 error; bytecode target is `javaLangTarget=1.8` (aligned with BCV). Kotlin
 stdlib calls newer than Gradle 7.6's embedded 1.7.10 have NO compile-time
-guard (the stdlib comes from `gradleApi()`); only `checks/js-only` catches
-them, so never assume a stdlib API exists because it compiles.
+guard (the stdlib comes from `gradleApi()`); only `checkKotlinStdlibLinks` in
+`checks/js-only` finds them, by looking up every stdlib call in the published
+jar, so never assume a stdlib API exists because it compiles.
 
 ## Compatibility matrix
 Single source of truth: `gradle/libs.versions.toml`. Plugin tested against
@@ -258,6 +259,7 @@ branch `dev` → PR → `/ff`-merge `dev` → release PR `dev`→`main`; Convent
 Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 
 **Before tagging ANY release, test-release it and build every consumer against that artifact.** `checks/*` include the source, and nothing else resolves a published jar, POM or `.module`, so they cannot catch a broken artifact. Publish the release version to a scratch repository (`./gradlew :plugin:publishToMavenLocal -Dmaven.repo.local=<scratch>`, never the real `~/.m2`), then in each consumer on this device (every local checkout whose `gradle/libs.versions.toml` names `fluxo-bcv-js`) pin it, put `mavenLocal()` first in `pluginManagement.repositories`, and run `check` with the same `-Dmaven.repo.local` and `-Dorg.gradle.dependency.verification=lenient`. Revert those lines and delete the scratch afterwards. A defect found after the tag costs another release. **Before the version bump, every open plan or roadmap item that changes this library lands in the release or is written down as waiting, with its reason:** a fix known before the tag and left out costs a whole second release.
+**fluxo-kmp-conf hard-codes this plugin's version for its own users** (`fluxo-bcv-js` in its catalog): they get a release of this plugin only through a fluxo-kmp-conf release made after it, so when both are due, this one goes first and fluxo-kmp-conf raises its pin.
 
 ## Surprises & gotchas (read before debugging)
 - **Gradle path is `:plugin`, not `:fluxo-bcv-js`** (the dir name).

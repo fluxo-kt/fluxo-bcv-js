@@ -48,8 +48,8 @@ fkcSetupGradlePlugin(
     // No equivalent compile-time guard exists for the Kotlin stdlib: it comes
     // from `gradleApi()` (the BUILDING Gradle's embedded stdlib, 2.x), not from
     // a resolvable dependency, so it cannot be pinned to Gradle 7.6's 1.7.10.
-    // Stdlib APIs newer than 1.7.10 are caught only by `checks/js-only`,
-    // which runs the published jar on Gradle 7.6.
+    // `checkKotlinStdlibLinks` in `checks/js-only` looks every stdlib call of
+    // the published jar up in Gradle 7.6's own stdlib instead.
     useJdkRelease = true
     // fluxo-kmp-conf 0.13+ defaults both to false: without them `check` runs
     // neither Detekt (`detekt.yml`, `detekt-baseline.xml`) nor Android Lint
