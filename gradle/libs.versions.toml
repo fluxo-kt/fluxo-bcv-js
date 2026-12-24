@@ -65,14 +65,14 @@ kotlinMin = "1.7.22"
 # so Kotlin 2.4's ESM-form wasmJs declarations are picked up natively.
 # Trip-wire: if a preview breaks those cells for an upstream reason, pin
 # back to the newest working release, citing the failing issue here.
-kotlinLatest = "2.5.0"
+kotlinLatest = "2.5.20-Beta1"
 # `checks/middle` matrix interior: a 2.x stable line below the ceiling.
 kotlinMiddle = "2.2.21"
 
 # Dokka is a documentation engine for Kotlin/Java
 # https://github.com/Kotlin/dokka/releases
 # https://mvnrepository.com/artifact/org.jetbrains.dokka/dokka-gradle-plugin?repo=space-kotlin-dokka-dev
-dokka = "2.3.0"
+dokka = "2.3.1"
 
 
 [libraries]
@@ -110,7 +110,7 @@ deps-guard = { id = "com.dropbox.dependency-guard", version = "0.5.0" }
 # Gradle Doctor: helps diagnose and fix common build problems.
 # https://runningcode.github.io/gradle-doctor/
 # https://plugins.gradle.org/plugin/com.osacky.doctor
-gradle-doctor = { id = "com.osacky.doctor", version = "0.12.0" }
+gradle-doctor = { id = "com.osacky.doctor", version = "0.12.1" }
 
 # Sigstore keyless signing for SLSA provenance.
 # Signs the plugin JAR + plugin marker POM alongside the existing PGP
