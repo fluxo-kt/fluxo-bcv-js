@@ -26,7 +26,8 @@ Highest consequence first.
   ancestors' extension and extending the BCV < 0.15 refusal there too (that
   BCV's root-configured `apiDump` would still delete per-target baselines);
   needs a multi-project cell. Look at ancestors only when Isolated Projects is
-  off: the lookup breaks it, and so does BCV applied to the root.
+  off: the lookup breaks it, and BCV 0.18.2 applied to the root fails there
+  without this plugin too.
 - Integration tests — incl. resolving the *published* plugin end-to-end
   from the Plugin Portal (`plugins{}`) and JitPack (`useModule`).
   `checks/js-only` resolves the published marker + jar from a local repo,

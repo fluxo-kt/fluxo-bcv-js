@@ -11,7 +11,8 @@
   multi-module JS and Wasm builds only as a preview, from 2.5.20-Beta1
   ([KT-80311](https://youtrack.jetbrains.com/issue/KT-80311)): apply the
   `org.jetbrains.kotlin.ecosystem` settings plugin and set
-  `kotlin.npmIsolatedProjectsSupport=Preview`.
+  `kotlin.npmIsolatedProjectsSupport=Preview`. Apply the external BCV plugin
+  in each module: applied to the root project, BCV itself breaks them.
 
 
 ## [1.3.2] - 2026-12-24

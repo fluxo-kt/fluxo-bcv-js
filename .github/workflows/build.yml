@@ -208,6 +208,8 @@ jobs:
     strategy: &lanes
       fail-fast: false
       matrix:
+        # `bun checks/all.ts` runs this list locally, reading `lane`, `dir` and `run` of
+        # `jobs.lanes-ubuntu` from this file: rename any of them there too.
         include:
           # Root: the plugin itself (build, Detekt, Lint, own API dump,
           # dependency-guard). Unqualified `dependencyGuard`: the root project
