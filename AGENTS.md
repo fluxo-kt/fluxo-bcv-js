@@ -88,9 +88,8 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   PUBLISHED plugin from `fluxo-bcv-js/build/checks-repo`: run
   `./gradlew :plugin:publishAllPublicationsToChecksRepository` first, or it
   tests a stale jar.
-- `checks/isolated/` — Gradle Isolated Projects, configuration only
-  (`--dry-run`); runs at the end of CI's `js-only` lane on the same published
-  plugin. It backs the Portal's `isolatedProjects` flag: never read or change
+- `checks/isolated/` — Gradle Isolated Projects, configuration only, through its
+  `sweep`; runs at the end of CI's `js-only` lane. It backs the Portal's `isolatedProjects` flag: never read or change
   another project from the plugin (`rootProject`, `parent`, `allprojects`; use
   `rootDir` for the root folder). When red, first check whether the violation
   names our plugin: Kotlin's own JS support is a preview (KT-80311).
@@ -175,9 +174,8 @@ checks/dual/sweep
 # js-only = Gradle 7.6: needs JDK 17 and the plugin published first
 ./gradlew :plugin:publishAllPublicationsToChecksRepository
 (cd checks/js-only && JAVA_HOME=<jdk17> ./gradlew apiCheck)
-# isolated: without the diagnostics flag it passes on a violation, because
-# Gradle throws it and the plugin's `safe { }` swallows the exception.
-(cd checks/isolated && ./gradlew apiDump apiCheck --dry-run --isolated-projects -Dorg.gradle.isolated-projects.diagnostics=true -Pkotlin.npmIsolatedProjectsSupport=Preview)
+# isolated: its gate is the sweep too; a plain run passes on a violation.
+checks/isolated/sweep
 
 ./updateBaseline                 # refresh ALL baselines (root + checks/*)
                                  # api dumps + dependency-guard

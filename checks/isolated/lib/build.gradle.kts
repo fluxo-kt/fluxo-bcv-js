@@ -12,3 +12,8 @@ kotlin {
         binaries.library()
     }
 }
+
+// `sweep` plants a violation here. It is caught, as the plugin's `safe { }` would catch it.
+if (providers.gradleProperty("plantViolation").isPresent) {
+    runCatching { rootProject.extensions.findByName("planted") }
+}

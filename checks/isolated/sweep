@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Configures this cell under Gradle Isolated Projects twice: as it is (must pass), and with
+# a cross-project read planted in lib/build.gradle.kts (must fail). Used by CI and locally.
+#
+# The plant proves the check can fail. Gradle throws a violation at the offending call, and
+# this plugin's `safe { }` swallows exceptions, so by default a build with a violation still
+# succeeds. Only the diagnostics property below makes it fail, and Gradle silently ignores a
+# property it no longer knows.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+# The cell resolves the published plugin, so publish first or it tests a stale jar.
+../../gradlew -p ../.. :plugin:publishAllPublicationsToChecksRepository
+
+# `--dry-run`: violations happen while configuring; running tasks would only add npm work.
+configure() {
+  ./gradlew apiDump apiCheck --dry-run --isolated-projects \
+    -Dorg.gradle.isolated-projects.diagnostics=true \
+    -Pkotlin.npmIsolatedProjectsSupport=Preview --stacktrace "$@"
+}
+
+configure
+
+if OUT=$(configure -PplantViolation 2>&1); then
+  echo "::error::a planted cross-project read passed, so this check cannot fail"; echo "$OUT"; exit 1
+fi
+# Any other failure would also exit 1; only this message shows the plant was what failed.
+grep -Fq "Project ':lib' cannot access 'Project.extensions' functionality on another project" <<<"$OUT" || {
+  echo "::error::the planted run failed for another reason"; echo "$OUT"; exit 1
+}
+echo "ok: no violation in the plugin, and a planted one fails"

@@ -1,7 +1,7 @@
 // Isolated Projects smoke test: fails when this plugin touches another project's state, which
 // is what the Plugin Portal flag `isolatedProjects` (fluxo-bcv-js/build.gradle.kts) promises
-// it never does. A violation fails configuration, so the lane runs `--dry-run` and the cell
-// has no sources, npm or Node.js.
+// it never does. Run it through `./sweep`. It only configures, so the cell has no sources,
+// npm or Node.js.
 //
 // Consumes the PUBLISHED plugin, as checks/js-only does: fluxo-kmp-conf, which an
 // `includeBuild("../../")` would configure too, breaks Isolated Projects itself.
