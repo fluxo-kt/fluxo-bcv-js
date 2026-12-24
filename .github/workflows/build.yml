@@ -103,7 +103,7 @@ jobs:
     steps:
       - &harden
         name: Harden Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo: true
           egress-policy: audit
@@ -113,28 +113,29 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Verify wrapper-pin alignment
-        # Each composite check pins Gradle deliberately for matrix coverage:
-        # root/checks/latest pick the build-side ceiling; checks/js-only
-        # holds the floor. Future commits that bump or add a check module
-        # MUST update this gate in lockstep so drift is detected at PR time
-        # — not after a baseline run silently regenerates against the wrong
-        # version.
+        # Each cell covers a Gradle line on purpose: js-only the 7.6 floor,
+        # middle 8.14, the others the root wrapper through a symlink. A cell
+        # moved off its line would test another version while staying green.
+        # Patch versions are free, and the root version is not repeated here:
+        # a copy would only fail the build after every wrapper bump.
         shell: bash
         run: |
           expect() {  # $1=path  $2=expected-version-regex
             local pin
             pin=$(grep '^distributionUrl' "$1/gradle/wrapper/gradle-wrapper.properties")
-            echo "$pin" | grep -qE "gradle-$2-" || {
+            [[ $pin =~ gradle-$2- ]] || {
               echo "::error file=$1/gradle/wrapper/gradle-wrapper.properties::wrapper drifted (expected $2): $pin"
               exit 1
             }
           }
-          expect .                  '9\.9\.3'
-          expect checks/latest      '9\.9\.3'
-          expect checks/kgp-only    '9\.9\.3'
-          expect checks/dual        '9\.9\.3'
-          expect checks/middle      '8\.14\.5'
-          expect checks/js-only     '7\.6\.6'
+          expect checks/middle      '8\.14\.[0-9]+'
+          expect checks/js-only     '7\.6\.[0-9]+'
+          for cell in latest kgp-only dual; do
+            [ "$(readlink "checks/$cell/gradle")" = ../../gradle ] || {
+              echo "::error file=checks/$cell/gradle::must be a symlink to ../../gradle, so the cell runs the root Gradle"
+              exit 1
+            }
+          done
 
       - name: Forbid committed Kotlin/JS lockfiles
         # `kotlin-js-store/` is gitignored on purpose: a bare yarn.lock (no
@@ -275,7 +276,7 @@ jobs:
           java-version: '21'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           validate-wrappers: true
           # `gradle-home-cache-cleanup: true` was deprecated in gradle/actions
@@ -310,7 +311,7 @@ jobs:
 
       - name: Upload sarif report (Detekt)
         if: always() && matrix.lane == 'root'
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         continue-on-error: true
         with:
           sarif_file: build/detekt-merged.sarif
@@ -318,7 +319,7 @@ jobs:
 
       - name: Upload sarif report (Lint)
         if: always() && matrix.lane == 'root'
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         continue-on-error: true
         with:
           sarif_file: build/lint-merged.sarif
