@@ -396,6 +396,9 @@ internal val Project.kgpAbiValidationEnabledCompat: Boolean
 // `ThreadDeath`, `AssertionError` — none of which the compat layer can
 // (or should) recover from.
 //
+// Gradle reports an Isolated Projects violation by throwing at the call, so one inside this
+// block is swallowed and the build stays green. Only `checks/isolated/sweep` shows it.
+//
 // `inline` is preserved for the non-local-return flow in
 // `KotlinTarget.jsCompilationsCompat`; introducing a `@PublishedApi`
 // internal logger or helper would leak into the plugin's BCV baseline

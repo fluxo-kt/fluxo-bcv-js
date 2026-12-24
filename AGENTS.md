@@ -74,9 +74,8 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   NO external BCV. Validates dual-mode trigger + `DirConfig.TARGET_DIR`.
 - `checks/dual/` — both validators active; `checks/dual/sweep` (CI's dual
   lane) runs `-PpreferEmbedded={auto,true,false}` and asserts the lifecycle
-  line plus the baseline layout (`api/` external, `api/ts/` embedded). It is
-  also the only place a check is shown to FAIL (planted baseline drift), and
-  it runs configuration-only rows for setups no cell builds: BCV 0.14
+  line plus the baseline layout (`api/` external, `api/ts/` embedded). It also
+  plants baseline drift that must FAIL, and it runs configuration-only rows for setups no cell builds: BCV 0.14
   (`-PbcvVersion`), Kotlin 2.3 (`-PkotlinVersion`), via overrides in its
   `settings.gradle.kts`, and external BCV without `abiValidation { }`
   (`-PexternalOnly`), which must stay external because the both-active
@@ -159,28 +158,24 @@ shell's JDK, because `gradle/gradle-daemon-jvm.properties` (linked from
 the matrix cells fail with errors that look like plugin defects (an older
 Kotlin cannot parse the JDK's version string, BCV cannot read the class
 files). `js-only` needs 17, see **JDKs**.
+**Changed anything in `fluxo-bcv-js/src/main`, even one line? It is done only when
+`bun checks/all.ts` is green.** `./gradlew check` builds against ONE Kotlin, BCV
+and Gradle, so it cannot see a break in the range this plugin promises.
 ```sh
-./gradlew check                  # build + lint + all api checks (root)
-./gradlew :plugin:apiCheck       # plugin's own JVM API baseline
+bun checks/all.ts                # every CI lane: root + all version cells
+bun checks/all.ts dual middle    # only these lanes, while iterating
+./gradlew check                  # root module only: build, lint, its own API
 ./gradlew :plugin:apiDump        # refresh plugin.api after API change
-
-# Check cells: run each with ITS OWN wrapper (cells pin different Gradle
-# versions). Root `./gradlew -p checks/<cell>` runs ROOT's Gradle on the cell.
-(cd checks/latest && ./gradlew apiCheck)
-checks/middle/gradlew -p checks/middle apiCheck
-# checks/dual: its gate is the sweep, NEVER `check` there (that fails on a
-# klib.api baseline the cell deliberately does not commit).
-checks/dual/sweep
-# js-only = Gradle 7.6: needs JDK 17 and the plugin published first
-./gradlew :plugin:publishAllPublicationsToChecksRepository
-(cd checks/js-only && JAVA_HOME=<jdk17> ./gradlew apiCheck)
-# isolated: its gate is the sweep too; a plain run passes on a violation.
-checks/isolated/sweep
 
 ./updateBaseline                 # refresh ALL baselines (root + checks/*)
                                  # api dumps + dependency-guard
                                  # + detekt + lint
 ```
+Running one cell by hand? Take its command from `build.yml`, with ITS OWN wrapper
+(root `./gradlew -p checks/<cell>` runs ROOT's Gradle on it). `checks/dual` and
+`checks/isolated` pass or fail only through their `sweep`: `check` in `dual` fails on a
+klib.api baseline the cell deliberately does not commit, and a plain run of
+`isolated` passes on a violation.
 **Local consumer test**: bump `fluxoBcvJs` in `gradle/libs.versions.toml`,
 `./gradlew :plugin:publishToMavenLocal`, then in the consumer use
 `mavenLocal()` and the snapshot version.
@@ -193,9 +188,7 @@ CI matrix runs **JDK 21 (Temurin)** on Ubuntu/Windows for `build.yml`.
 (Gradle's compatibility matrix), so a newer default splits the lanes across
 JDKs. `checks/js-only` runs
 Gradle 7.6, which needs **JDK 17** (≤ 19): CI sets it up as step `jdk17`;
-Gradle 7.6 predates daemon JVM criteria, so `updateBaseline` looks up JDK 17
-itself: `JDK17_HOME`, then macOS `java_home`, then SDKMAN (`java_home` cannot
-see SDKMAN JDKs).
+Gradle 7.6 predates daemon JVM criteria, so locally `checks/jdk17` finds it.
 `useJdkRelease = true` (`-Xjdk-release=1.8`) makes JDK 9+ API calls a compile
 error; bytecode target is `javaLangTarget=1.8` (aligned with BCV). Kotlin
 stdlib calls newer than Gradle 7.6's embedded 1.7.10 have NO compile-time
@@ -222,7 +215,11 @@ their catalogs link to the root one, so each bump would open duplicate PRs.
 **Never break these for consumers:** a committed `.d.ts` baseline is never
 deleted or silently moved; the published coordinate, plugin id and
 `trigger=` line format stay; `java-diff-utils` stays the only runtime
-dependency; README and CHANGELOG claim only what a lane tests.
+dependency; README, CHANGELOG and the Plugin Portal compatibility flags
+(`compatibility { features { } }` in `fluxo-bcv-js/build.gradle.kts`) claim, yes
+OR no, only what a lane tests. Reading the code is no test: the Portal showed
+"Isolated Projects ✗" for versions that support them, and a published version's
+listing cannot be corrected without a new release.
 
 1.1.0 added the dual-mode contract: the plugin activates on EITHER the
 external BCV plugin (1.0.x behaviour) OR KGP-embedded `abiValidation { }`
@@ -265,7 +262,8 @@ essentials: default branch = `dev` (NOT `main`; `main` is release-only); flow =
 branch `dev` → PR → `/ff`-merge `dev` → release PR `dev`→`main`; Conventional
 Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 
-**Before tagging ANY release, test-release it and build every consumer against that artifact.** `checks/*` include the source, and nothing else resolves a published jar, POM or `.module`, so they cannot catch a broken artifact. Publish the release version to a scratch repository (`./gradlew :plugin:publishToMavenLocal -Dmaven.repo.local=<scratch>`, never the real `~/.m2`), then in each consumer on this device (every local checkout whose `gradle/libs.versions.toml` names `fluxo-bcv-js`) pin it, put `mavenLocal()` first in `pluginManagement.repositories`, and run `check` with the same `-Dmaven.repo.local` and `-Dorg.gradle.dependency.verification=lenient`. Revert those lines and delete the scratch afterwards. A defect found after the tag costs another release. **Before the version bump, every open plan or roadmap item that changes this library lands in the release or is written down as waiting, with its reason:** a fix known before the tag and left out costs a whole second release.
+**Before tagging ANY release, test-release it and build every consumer against that artifact.** `checks/*` include the source, and nothing else resolves a published jar, POM or `.module`, so they cannot catch a broken artifact. Publish the release version to a scratch repository (`./gradlew :plugin:publishToMavenLocal -Dmaven.repo.local=<scratch>`, never the real `~/.m2`), then in each consumer on this device (every local checkout whose `gradle/libs.versions.toml` names `fluxo-bcv-js`) pin it, put `mavenLocal()` first in `pluginManagement.repositories`, and run `check` with the same `-Dmaven.repo.local` and `-Dorg.gradle.dependency.verification=lenient`. Revert those lines and delete the scratch afterwards. A defect found after the tag costs another release. **All of this is local, so do it BEFORE asking for the release, never as a step after the yes:** only the push and the tag need the maintainer's word. **Before the version bump, every open plan or roadmap item that changes this library lands in the release or is written down as waiting, with its reason:** a fix known before the tag and left out costs a whole second release.
+**Propose a release only for a change its users notice when they build**; a corrected Portal listing or other metadata waits for the next one that has such a change. **Choosing the number: search this file, `README.md` and `ROADMAP.md` for it first**, because a version can already be promised to something (1.4.0 to the stable `fluxoBcvTs` extension).
 **fluxo-kmp-conf hard-codes this plugin's version for its own users** (`fluxo-bcv-js` in its catalog): they get a release of this plugin only through a fluxo-kmp-conf release made after it, so when both are due, this one goes first and fluxo-kmp-conf raises its pin.
 
 ## Surprises & gotchas (read before debugging)

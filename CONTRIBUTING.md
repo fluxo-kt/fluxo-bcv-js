@@ -4,7 +4,8 @@ Please make every effort to follow existing conventions and style to keep the co
 as readable as possible.
 
 Please also make sure your code is ready by running:<br>
-`./gradlew check`.
+`./gradlew check`, and after any change to the plugin's code also<br>
+`bun checks/all.ts`, which builds it against every supported Kotlin, BCV and Gradle line.
 
 - In case of updated dependencies, don't forget to call `./updateBaseline`
 
