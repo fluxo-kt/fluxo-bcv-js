@@ -254,8 +254,7 @@ goes GA, move build-side `kotlin`, `kotlinLangVersion` and
 next preview (or the GA itself if none exists yet) so `checks/latest`
 keeps testing the newest available, not a superseded prerelease. Refresh
 dependency-guard baselines with `./updateBaseline` (a `kotlin` bump
-touches only the root classpath txts; a `kotlinLatest` bump only
-`checks/latest`).
+touches only the root classpath txts).
 
 ## CI / branches / release
 Workflows in `.github/workflows/`. **Workflow/release/Sigstore specifics,
@@ -280,8 +279,9 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   `kotlin { jvmToolchain(...) }` won't be where you expect.
 - **`afterEvaluate` is required** — KMP target collection isn't ready
   earlier. Code has a `FIXME` to make this lazy; respect it.
-- **`./gradlew apiCheck --debug` prints the compilation and binaries the plugin
-  found**: look there first when a target gets no tasks.
+- **`./gradlew apiCheck --info` prints the link task the plugin chose for each
+  target and its candidates** (`ConfigureTsApiTasks.kt` says why it looks them up
+  by name): look there first when a `.d.ts` comes out empty or wrong.
 - **`DirConfig.COMMON` cleaner ordering** is load-bearing — preserve
   `mustRunAfter(bcvCheckCleaner/bcvBuild/bcvCheck)` or BCV ≤ 0.14's
   `jvmApiCheck` fails with "Expected a single file …" once a `.d.ts` sits
@@ -400,8 +400,6 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   every Gradle daemon of the version on the machine, killing other builds and
   agent sessions mid-run, and a daemon with stale settings is replaced by
   itself anyway.
-- **Configuration cache is on** — `Project`/`Task` capture in `doLast`
-  fails. Capture providers/values into local vals first.
 - **`DSL_SCOPE_VIOLATION` suppress** in `checks/js-only/build.gradle.kts`
   is for old Gradle <8 catalog access. Keep it.
 - **Never commit `checks/*/kotlin-js-store/yarn.lock`** (gitignored). A bare

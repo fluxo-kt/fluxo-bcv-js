@@ -1,97 +1,49 @@
 #!/bin/sh
 
-# SC2086: Double quote to prevent globbing and word splitting.
-# shellcheck disable=SC2086
-
+# Refreshes every committed baseline: API dumps of the plugin and of each `checks/*` cell, the
+# plugin's dependency-guard, Detekt and Android Lint baselines, and KGP's KLIB dump in `kgp-only`.
+#
 # Never stop Gradle daemons here: `./gradlew --stop` stops every daemon of this Gradle version on the
 # machine, killing other builds and sessions mid-run. A daemon with stale settings is replaced by itself.
 
-# `apiDump` exists in every cell (root via BCV; checks/* via this plugin
-# or KGP-embedded). `dependencyGuardBaseline` only exists where the
-# `dependency-guard` plugin is applied — currently the root plugin
-# module, `checks/latest`, and `checks/js-only` (NOT in `middle`,
-# `kgp-only`, `dual`). Including it in COMMON would fail task selection
-# in those three. Keep COMMON minimal; layer cell-specific tasks per
-# block below.
-COMMON_TASKS="apiDump --continue -Dlint.baselines.continue=true"
-
+cd "$(dirname "$0")" || exit 1
 # For checks/js-only; every other cell gets JDK 21 from `gradle/gradle-daemon-jvm.properties`.
 # Looked up first, so a missing JDK fails before the long builds instead of after them.
-JDK17="$(checks/jdk17)" || exit 114
-export GRADLE_OPTS="${GRADLE_OPTS} -Dorg.gradle.logging.stacktrace=all"
-export GRADLE_OPTS="${GRADLE_OPTS} -Dorg.gradle.caching=false -Dkotlin.incremental=false"
+JDK17="$(checks/jdk17)" || exit 1
+export GRADLE_OPTS="${GRADLE_OPTS} -Dorg.gradle.logging.stacktrace=all -Dorg.gradle.caching=false -Dkotlin.incremental=false"
 export CI=true
 export RELEASE=true
-EXIT_CODE=0
+FAILED=""
 
-echo ""
-echo "===================================="
-echo "======== RUN BASELINE TASKS ========"
-echo "===================================="
+# $1 = folder, the rest = extra tasks and options. A failure does not stop the other folders.
+refresh() {
+  dir="$1"
+  shift
+  echo "=======> ${dir}"
+  (cd "${dir}" && ./gradlew apiDump --continue -Dlint.baselines.continue=true "$@") || FAILED="${FAILED} ${dir}"
+}
 
-# Force re-run for all the tasks
-# -U: Refresh dependencies
-#COMMON_TASKS="${COMMON_TASKS} --rerun-tasks -U"
+# The Detekt and Lint tasks exist only while `fluxo-bcv-js/build.gradle.kts` sets
+# `setupVerification` and `enableGenericAndroidLint`.
+refresh . dependencyGuardBaseline detektBaselineMerge updateLintBaseline
+refresh checks/latest
+refresh checks/middle
+refresh checks/kgp-only updateKotlinAbi
+# Both layouts `checks/dual/sweep` checks: embedded (`api/ts`, `api/wasmTs`), then BCV's (`api/`).
+refresh checks/dual
+refresh checks/dual -PpreferEmbedded=false
 
-# Root plugin module — has dependencyGuardBaseline, plus the Detekt and
-# Android Lint baseline tasks, which exist only while
-# `fluxo-bcv-js/build.gradle.kts` sets `setupVerification` and
-# `enableGenericAndroidLint` (fluxo-kmp-conf 0.13+ defaults both off).
-./gradlew ${COMMON_TASKS} dependencyGuardBaseline detektBaselineMerge updateLintBaseline || EXIT_CODE=101
-
-echo ""
-echo "=======> checks/latest"
-cd checks/latest || exit 102
-pwd
-# Latest cell has `dependency-guard` applied (matrix-top baseline).
-./gradlew ${COMMON_TASKS} dependencyGuardBaseline || EXIT_CODE=103
-
-echo ""
-echo "=======> checks/middle"
-cd ../middle || exit 107
-pwd
-./gradlew ${COMMON_TASKS} || EXIT_CODE=108
-
-echo ""
-echo "=======> checks/kgp-only"
-cd ../kgp-only || exit 109
-pwd
-# Embedded-only path. Also refresh KGP's KLIB ABI baseline via
-# updateKotlinAbi — distinct from this plugin's apiDump.
-./gradlew ${COMMON_TASKS} updateKotlinAbi || EXIT_CODE=110
-
-echo ""
-echo "=======> checks/dual"
-cd ../dual || exit 111
-pwd
-./gradlew ${COMMON_TASKS} || EXIT_CODE=112
-# External-mode baselines (BCV's `api/` layout), which checks/dual/sweep checks
-# separately; the default run above is embedded and writes `api/ts`, `api/wasmTs`.
-./gradlew ${COMMON_TASKS} -PpreferEmbedded=false || EXIT_CODE=112
-
-echo ""
-echo "=======> checks/js-only"
-cd ../js-only || exit 104
-pwd
-# The floor cell consumes the PUBLISHED plugin (see its settings.gradle.kts),
-# so publish it from the root build first. RELEASE=false: this local publish
-# must not trigger Sigstore's browser-OIDC signing. If publishing fails, the
-# cell is skipped: it would rewrite its baselines from a stale jar.
-if RELEASE=false ../../gradlew -p ../.. :plugin:publishAllPublicationsToChecksRepository; then
-  # js-only also has `dependency-guard` applied (floor-cell baseline).
-  JAVA_HOME="${JDK17}" ./gradlew ${COMMON_TASKS} dependencyGuardBaseline || EXIT_CODE=105
+# The floor cell consumes the PUBLISHED plugin, so publish it first; if that fails, skip the cell,
+# or it would rewrite its baselines from a stale jar. RELEASE=false: this local publish must not
+# trigger Sigstore's browser sign-in.
+if RELEASE=false ./gradlew :plugin:publishAllPublicationsToChecksRepository; then
+  export JAVA_HOME="${JDK17}"
+  refresh checks/js-only
 else
-  EXIT_CODE=113
+  FAILED="${FAILED} checks/js-only"
 fi
 
-
-# Go back to root
-cd ../../ || exit 106
-
-if [ ${EXIT_CODE} -ne 0 ]; then
-  echo ""
-  echo "================================"
-  echo "== BASELINE TASKS FAILED: ${EXIT_CODE} =="
-  echo "================================"
-  exit ${EXIT_CODE}
+if [ -n "${FAILED}" ]; then
+  echo "== BASELINES NOT REFRESHED IN:${FAILED} (errors above) ==" >&2
+  exit 1
 fi

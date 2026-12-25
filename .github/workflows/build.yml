@@ -138,6 +138,12 @@ jobs:
             }
           done
 
+      # Lints every workflow, its shell steps included (the runner has shellcheck).
+      # `go run` needs no wrapper action: Go is on the runner, and its checksum
+      # database verifies the pinned version.
+      - name: Lint workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
   lanes-ubuntu:
     name: 'ubuntu: ${{ matrix.lane }}'
     runs-on: ubuntu-latest

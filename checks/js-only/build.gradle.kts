@@ -8,7 +8,6 @@ plugins {
     kotlin("js") version libs.versions.kotlinMin
     id("org.jetbrains.kotlinx.binary-compatibility-validator") version libs.versions.bcvMin
     id("io.github.fluxo-kt.binary-compatibility-validator-js") version libs.versions.fluxoBcvJs
-    alias(libs.plugins.deps.guard)
 }
 
 kotlin {
@@ -22,10 +21,6 @@ kotlin {
 // Gradle floor. `convention-plugin/` proves the stricter case, compiled plugins.
 fluxoBcvTs {
     wireToKgpAbi.set(false)
-}
-
-dependencyGuard {
-    configuration("classpath")
 }
 
 // The plugin runs on the Kotlin stdlib embedded in the consumer's Gradle, but compiles

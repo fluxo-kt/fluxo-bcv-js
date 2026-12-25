@@ -5,9 +5,6 @@
 
 Highest consequence first.
 
-- `reviewdog/action-actionlint` stays at v1.79.1 until `actions-up` accepts a
-  newer tag (reason beside the pin in `.github/workflows/actionlint.yml`).
-  Close the Dependabot PRs that bump it.
 - Remove `@Incubating` from `FluxoBcvTsExtension` in 1.4.0. 1.2.0 and 1.3.0
   each changed what `preferEmbedded` does, and the promise waits for a
   release that does not; another such change moves it again.

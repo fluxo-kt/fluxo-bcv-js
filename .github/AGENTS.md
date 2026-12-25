@@ -13,7 +13,7 @@ the user.**
   branches-ignore`** — it matches the PR *base*, so ignoring `dev` (default
   branch) silently disables builds for every feature PR.
 - **Before committing any workflow edit, run `actionlint` with NO arguments** from
-  the repo root: that is the scope `actionlint.yml` checks on every PR (all
+  the repo root: that is the scope build.yml's preflight job checks on every PR (all
   workflows). A file argument checks only that file, so a broken sibling you
   also touched stays invisible. YAML parse errors (e.g. an unquoted `: ` in a
   step `name:`) make GitHub reject the whole workflow.
