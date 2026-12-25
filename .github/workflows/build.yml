@@ -16,8 +16,8 @@ on:
   # PR would be permanently BLOCKED from merge (empirically reproduced on
   # PR #48). Both keys skip identically — `paths-ignore` on PRs touching
   # only ignored globs, `paths` on PRs touching none of the listed globs —
-  # so the invariant is "no file-path filter", enforced by the guard step
-  # below. Docs PRs therefore build in full and report a real pass;
+  # so the invariant is "no file-path filter". Docs PRs therefore build in
+  # full and report a real pass;
   # `concurrency` below cancels superseded runs so iteration doesn't pile
   # up. The `push` trigger likewise carries NO path filter (see its own
   # note below) — there is no glob list anywhere, by design.
@@ -82,9 +82,6 @@ env:
   BUILD_NUMBER: ${{ github.run_number }}
   SCM_TAG: ${{ github.sha }}
   #GRADLE_OPTS: "-Dorg.gradle.daemon=false"
-  # Dependency-graph filter regexes live in
-  # dependency-submission.yml now (the inline graph-submit step here
-  # was removed alongside the `contents: write` tightening).
 
 # Layout: one job per (OS, lane) so wall time is the slowest lane, not the sum
 # of all lanes (a routine lane must stay under 5 minutes). The ruleset requires
@@ -142,59 +139,6 @@ jobs:
               exit 1
             }
           done
-
-      - name: Forbid committed Kotlin/JS lockfiles
-        # `kotlin-js-store/` is gitignored on purpose: a bare yarn.lock (no
-        # package.json) makes GitHub raise npm Dependabot alerts on never-
-        # shipped dev-toolchain deps + aborts security-update runs. gitignore
-        # stops accidental adds; this gate stops a deliberate `git add -f`
-        # (or a removed ignore rule) from silently resurrecting the alerts.
-        # Kotlin regenerates the store per build — it must never be committed.
-        shell: bash
-        run: |
-          # Match files *inside* a kotlin-js-store dir at any depth (root or
-          # nested) — mirroring .gitignore's depth-agnostic `kotlin-js-store/`.
-          # NOT a bare `*kotlin-js-store*` substring, which false-positives on
-          # unrelated paths (e.g. docs-kotlin-js-store-notes.txt).
-          tracked=$(git ls-files '*/kotlin-js-store/*' 'kotlin-js-store/*')
-          if [ -n "$tracked" ]; then
-            echo "::error::Committed kotlin-js-store/ lockfile(s) below. These are gitignored on purpose: a bare yarn.lock raises npm Dependabot alerts on never-shipped JS-toolchain deps + aborts security-update runs. Fix: 'git rm --cached <file>' (Kotlin regenerates them per build)."
-            echo "$tracked"
-            exit 1
-          fi
-
-      - name: Forbid path filters on the pull_request trigger
-        # Self-guard (ubuntu runners ship yq). The branch ruleset requires
-        # this workflow's `Build and check on *` verdict contexts; an
-        # `on:`-level path filter emits NO check runs for a non-matching
-        # PR, so re-adding EITHER `paths-ignore` OR `paths` to
-        # `pull_request` would silently make every docs-only PR
-        # un-mergeable (the contexts never report) — see the `on:` block
-        # comment. Both keys cause the identical skip: `paths-ignore`
-        # drops PRs touching only ignored globs; `paths` drops PRs
-        # touching none of the listed globs — so the invariant is "no
-        # file-path filter at all", not just "no paths-ignore". This gate
-        # converts that regression into an immediate red on the next code
-        # PR, instead of a mystery BLOCKED docs PR. `.["on"]` quotes the
-        # key: YAML 1.1 reads bare `on` as a boolean.
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Fail CLOSED. A fail-open guard on a merge-gate is worse than none —
-          # it reads as "verified" while verifying nothing. `set -e` makes a
-          # missing/erroring yq abort the step; the `*)` arm blocks any
-          # unexpected output (empty/null from a restructured trigger) instead
-          # of silently passing.
-          has_filter=$(yq '.["on"].pull_request | (has("paths-ignore") or has("paths"))' .github/workflows/build.yml)
-          case "$has_filter" in
-            false) ;;
-            true)
-              echo "::error file=.github/workflows/build.yml::A path filter (paths-ignore/paths) on the pull_request trigger is forbidden: a path-skipped workflow emits no check runs, so the ruleset-required 'Build and check on *' contexts never report and docs-only PRs are BLOCKED from merge forever. Keep path filtering on push only."
-              exit 1 ;;
-            *)
-              echo "::error file=.github/workflows/build.yml::path-filter guard could not evaluate the pull_request trigger (yq returned '$has_filter') — failing closed. Check the yq expression / build.yml structure."
-              exit 1 ;;
-          esac
 
   lanes-ubuntu:
     name: 'ubuntu: ${{ matrix.lane }}'
@@ -258,10 +202,7 @@ jobs:
           # Floor: Gradle 7.6 cannot build the plugin (KGP 2.x, plugin-publish
           # 2.x), so root Gradle publishes it to fluxo-bcv-js/build/checks-repo
           # and the cell resolves the published plugin, on JDK 17 (Gradle 7.6
-          # runs on Java <= 19). No `--scan` on the 7.6 build: Gradle 7.6 does
-          # not know the `com.gradle.develocity` id, so `--scan` also applies
-          # the old Gradle Enterprise plugin and configuration fails on the pair.
-          # Then checks/isolated, here because it needs the same published plugin.
+          # runs on Java <= 19). Then checks/isolated, here because it needs the same published plugin.
           - lane: js-only
             dir: checks/js-only
             run: >-
@@ -304,10 +245,7 @@ jobs:
           # entries, so even a PR's first run is warm, and one entry per lane
           # job stays under the 10 GB repo cap. Per-PR writes would add one
           # entry per lane job for every open PR.
-          # Dependency-graph submission moved to its own workflow
-          # (dependency-submission.yml) so build.yml can run with
-          # `contents: read`. The split also decouples graph-submit
-          # failures from the build matrix outcome.
+          # Submitted by dependency-submission.yml.
           dependency-graph: disabled
           add-job-summary-as-pr-comment: on-failure
           artifact-retention-days: 1

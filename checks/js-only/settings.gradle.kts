@@ -15,10 +15,6 @@ pluginManagement {
     }
 }
 
-plugins {
-    id("com.gradle.develocity") version "4.6.2"
-}
-
 dependencyResolutionManagement {
     repositories {
         mavenCentral()

@@ -58,9 +58,8 @@ CodeQL is deliberately NOT required (advisory).
   to build.yml's `pull_request` trigger.** An `on:`-level path filter emits no
   check runs for a non-matching PR → the required contexts never report → every
   docs-only PR is PERMANENTLY BLOCKED from merge (reproduced PR #48). Both keys
-  skip identically ⇒ the invariant is "no path filter on the required trigger",
-  machine-enforced by build.yml's "Forbid path filters on the pull_request
-  trigger" step. The `push` trigger has NO `paths-ignore` either (owner
+  skip identically ⇒ the invariant is "no path filter on the required trigger".
+  The `push` trigger has NO `paths-ignore` either (owner
   direct-pushes are its only pushes — `/ff` is GITHUB_TOKEN-suppressed; the
   badge reads dev HEAD's build check-run → a docs-only push must still build).
   Rename a build.yml verdict job NAME ⇒ update the ruleset's required contexts in

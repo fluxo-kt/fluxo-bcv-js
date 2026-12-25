@@ -24,15 +24,6 @@ fluxoBcvTs {
     wireToKgpAbi.set(false)
 }
 
-// Develocity 4.x DSL — see checks/latest/build.gradle.kts.
-develocity {
-    buildScan {
-        termsOfUseUrl.set("https://gradle.com/help/legal-terms-of-use")
-        termsOfUseAgree.set("yes")
-        publishing.onlyIf { false }
-    }
-}
-
 dependencyGuard {
     configuration("classpath")
 }

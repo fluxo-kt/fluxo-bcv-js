@@ -72,17 +72,6 @@ fluxoBcvTs {
     }
 }
 
-// See `checks/latest/build.gradle.kts` for the `publishing.onlyIf { false }`
-// rationale — Develocity 4.x otherwise auto-publishes every build's scan
-// to public URLs.
-develocity {
-    buildScan {
-        termsOfUseUrl.set("https://gradle.com/help/legal-terms-of-use")
-        termsOfUseAgree.set("yes")
-        publishing.onlyIf { false }
-    }
-}
-
 // A green `check` must mean the `.d.ts` baselines were compared: name the plugin's
 // tasks explicitly so a silently skipped target fails task-graph resolution
 // ("Task with path '…' not found") instead of passing on nothing.
