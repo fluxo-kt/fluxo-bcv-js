@@ -1,3 +1,14 @@
+Fluxo BCV TS
+Copyright (c) 2023-2026 Art Shendrik
+
+This product contains code adapted from Kotlin/binary-compatibility-validator
+(https://github.com/Kotlin/binary-compatibility-validator),
+Copyright 2016-2020 JetBrains s.r.o.
+Each source file with such code says so in its header. That code is licensed
+under the Apache License, Version 2.0, whose full text follows.
+
+================================================================================
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/

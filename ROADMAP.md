@@ -25,9 +25,12 @@ Highest consequence first.
   embedded mode or nothing. Supporting it means detecting BCV through the
   ancestors' extension and extending the BCV < 0.15 refusal there too (that
   BCV's root-configured `apiDump` would still delete per-target baselines);
-  needs a multi-project cell. Look at ancestors only when Isolated Projects is
-  off: the lookup breaks it, and BCV 0.18.2 applied to the root fails there
-  without this plugin too.
+  needs a multi-project cell. A module can detect it without looking at another
+  project: root-applied BCV creates its `apiCheck` task in each Kotlin module. Read
+  the ancestor's extension only then, which costs Isolated Projects nothing,
+  because BCV 0.18.2 applied to the root already fails there without this
+  plugin. Cost to users: such builds pass today with an error message and
+  would fail after an upgrade until `apiDump` creates their baselines.
 - Integration tests — incl. resolving the *published* plugin end-to-end
   from the Plugin Portal (`plugins{}`) and JitPack (`useModule`).
   `checks/js-only` resolves the published marker + jar from a local repo,

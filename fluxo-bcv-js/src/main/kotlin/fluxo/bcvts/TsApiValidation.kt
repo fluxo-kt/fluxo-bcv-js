@@ -87,9 +87,10 @@ internal object TsApiValidation {
                     "(`$PLUGIN_ID_BCV`) nor KGP-embedded `abiValidation` is " +
                     "configured on the :$name project. " +
                     "Fluxo-BCV-JS requires one of them. \n" +
-                    "Apply the external plugin (see " +
-                    "https://github.com/Kotlin/binary-compatibility-validator#setup" +
-                    ") OR enable embedded mode via " +
+                    "Apply the external plugin in this module. If the root project " +
+                    "applies it, as its own setup guide says, move it from there: " +
+                    "applied in both places, it fails the build. " +
+                    "\nOR enable embedded mode via " +
                     "$ENABLE_ABI_VALIDATION_HINT."
                 logger.error(message)
             }

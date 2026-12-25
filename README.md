@@ -63,6 +63,8 @@ Compatibility tested with:
 
 [![Gradle Plugin Portal][badge-plugin]][plugin]
 
+Apply both plugins in each module you check. The BCV setup guide applies BCV to the root project instead: move it from there, because TypeScript checks stay off with BCV on the root alone, and BCV fails the build when applied in both places.
+
 ```kotlin
 // in the `build.gradle.kts` of the target module.
 plugins {
@@ -133,7 +135,7 @@ The selected mode decides where `.d.ts` baselines live and which opt-outs apply:
 - **external** — BCV's `apiDumpDirectory` and layout (`api/` unless there are several JVM/Android targets, then per target), and BCV's `ignoredProjects` / `validationDisabled`.
 - **embedded** — KGP's `abiValidation { referenceDumpDir }` (default `api/`), always per target (`api/ts/`, `api/wasmTs/`); BCV's opt-outs do not apply.
 
-Switching a project to embedded mode, including by upgrading to 1.3.0 with both validators active, therefore moves its baselines: run `./gradlew apiDump` once, commit the new files and delete the old `.d.ts` ones. External mode needs the BCV plugin applied to the module itself: BCV applied only to the root project counts as absent there. With an external BCV older than 0.15, embedded mode is refused with a warning, because that BCV's `apiDump` syncs the whole dump directory and would delete them.
+Switching a project to embedded mode, including by upgrading to 1.3.0 with both validators active, therefore moves its baselines: run `./gradlew apiDump` once, commit the new files and delete the old `.d.ts` ones. External mode needs the BCV plugin [applied in the module, not on the root project](#how-to-use). With an external BCV older than 0.15, embedded mode is refused with a warning, because that BCV's `apiDump` syncs the whole dump directory and would delete them.
 
 ```kotlin
 // in the `build.gradle.kts` of the target module.
@@ -182,7 +184,7 @@ Uses [SemVer](http://semver.org/) for versioning.
 
 Open source under [MITNC 1.1](LICENSE), the [MIT + No Capture](https://github.com/the-shop/mitnc) license, in every version after 1.3.2. Use, change, ship and sell the plugin freely, unless you are an AI lab that section 2(a) of the license excludes. Checking your library with the plugin puts no license terms on your library, and you can still show the plugin's code to an AI service for your own work.
 
-Code adapted from [BCV][bcv] stays under the [Apache License 2.0](LICENSE-APACHE), as do all versions up to 1.3.2.
+Code adapted from [BCV][bcv] stays under the [Apache License 2.0](NOTICE), as do all versions up to 1.3.2.
 
 
 [bcv]: https://github.com/Kotlin/binary-compatibility-validator

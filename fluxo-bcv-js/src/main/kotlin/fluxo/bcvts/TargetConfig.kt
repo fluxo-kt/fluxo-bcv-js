@@ -1,7 +1,7 @@
 /*
  * Contains code adapted from Kotlin/binary-compatibility-validator, changed for TypeScript.
  * Copyright 2016-2020 JetBrains s.r.o.
- * That code is under the Apache License 2.0, see LICENSE-APACHE.
+ * That code is under the Apache License 2.0, see NOTICE.
  */
 
 package fluxo.bcvts

@@ -41,7 +41,7 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
 - **Licensed under MITNC 1.1 (`LICENSE`). Adapting code from BCV, KGP or any
   other project? Put its copyright and license in the file header in the same
   change, as `TargetConfig.kt` does**, or we ship it without the notice its
-  license requires. BCV's Apache text is `LICENSE-APACHE`; the jars carry both.
+  license requires. `NOTICE` holds BCV's credit and Apache text; the jars carry both files.
 - **Conventional Commits, flat history, `--ff-only` merges.** See
   `CONTRIBUTING.md` for full rules.
 - ⚠ **If something surprises you while working here: tell the user AND add

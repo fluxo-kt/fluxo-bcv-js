@@ -5,6 +5,11 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+### Fixed
+- The error shown when no validator is found linked to the BCV setup guide, which
+  applies BCV to the root project, where this plugin does not see it. It now says
+  to move BCV into the module.
+
 ### Changed
 - **The license is now [MITNC 1.1](LICENSE) (MIT + No Capture) instead of Apache 2.0.**
   Everyone may use, change and sell the plugin except AI labs that section 2(a)

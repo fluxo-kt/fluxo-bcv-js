@@ -101,7 +101,7 @@ publishing.publications.withType<MavenPublication>().configureEach {
 }
 
 // Both licenses require their text in every copy, and consumers get only the jars.
-val licenseFiles = rootProject.layout.projectDirectory.files("LICENSE", "LICENSE-APACHE")
+val licenseFiles = rootProject.layout.projectDirectory.files("LICENSE", "NOTICE")
 tasks.withType<Jar>().configureEach {
     metaInf { from(licenseFiles) }
 }
