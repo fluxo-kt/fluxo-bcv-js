@@ -8,7 +8,7 @@
 
 [versions]
 
-fluxoBcvJs = "1.3.2"
+fluxoBcvJs = "1.3.3"
 
 # Public API management tool
 # https://github.com/Kotlin/binary-compatibility-validator/releases

@@ -5,13 +5,17 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+
+## [1.3.3] - 2026-12-25
+
 ### Fixed
 - The error shown when no validator is found linked to the BCV setup guide, which
   applies BCV to the root project, where this plugin does not see it. It now says
   to move BCV into the module.
 
 ### Changed
-- **The license is now [MITNC 1.1](LICENSE) (MIT + No Capture) instead of Apache 2.0.**
+- **The license is now [MITNC 1.1](https://github.com/fluxo-kt/fluxo-bcv-js/blob/v1.3.3/LICENSE)
+  (MIT + No Capture) instead of Apache 2.0.**
   Everyone may use, change and sell the plugin except AI labs that section 2(a)
   excludes. The license has no standard SPDX identifier, so an automated license
   check may need an exception for it. Versions up to 1.3.2 stay under Apache 2.0.
@@ -409,6 +413,7 @@ _Minor update release._
 
 ## Notes
 
+[1.3.3]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.3
 [1.3.2]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.2
 [1.3.1]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.1
 [1.3.0]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.0
