@@ -33,9 +33,9 @@ supply-chain fix CLEARS them once it ff-merges to `dev`; no `main` round-trip.
   `dependencies/*.txt` + any drifted api dumps).
 - **GH-Actions bump-PR** → **NEVER merge directly.** Kept ONLY as a *detection
   signal*. Authoritative channel = `actions-up` CLI (`actions-up --style sha
-  --mode major --yes` — SHA-pins with a version comment, the provenance a bare
+  --mode major --min-age-exclude '^fluxo-kt/' --yes` — SHA-pins with a version comment, the provenance a bare
   dependabot `uses:` bump lacks). Apply, push to `dev`, then **close** the
-  dependabot PR. Never hand-edit `uses:` SHAs (no provenance trail). **Before `-y`, read the `--dry-run` list: `--include-branches` turns a branch ref (`@dev`) into the newest release even when that release lacks the action, and still reports success; for each such line, check the path exists at the proposed tag (`gh api repos/<o>/<r>/contents/<path>?ref=<tag>`), and where it does not, pin the pushed branch commit (read with `git rev-parse origin/<branch>`, then that same API check) marked `# actions-up-ignore` with the reason.**
+  dependabot PR. Never hand-edit `uses:` SHAs (no provenance trail). **`actions-up` skips releases younger than a day and then pins the newest OLDER one, even below the current pin, and reports success; the exemption keeps our own fresh releases in. After ANY run, check that each changed path exists at its new SHA (`gh api` call below). Before `-y`, read the `--dry-run` list: `--include-branches` turns a branch ref (`@dev`) into the newest release even when that release lacks the action, and still reports success; for each such line, check the path exists at the proposed tag (`gh api repos/<o>/<r>/contents/<path>?ref=<tag>`), and where it does not, pin the pushed branch commit (read with `git rev-parse origin/<branch>`, then that same API check) marked `# actions-up-ignore` with the reason.**
 
 ## Branch ruleset `protect-integration-branches`
 Protects `dev`+`main`. **NO in-repo file** (GitHub-side config) — query via

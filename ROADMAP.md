@@ -5,12 +5,6 @@
 
 Highest consequence first.
 
-- After the next fluxo-kmp-conf release whose tag contains
-  `.github/actions/published-state`: delete `actions-up-ignore` from that
-  `uses:` line in `.github/workflows/release.yml` and run `actions-up` to pin
-  the release (v0.23.1 predates the action, so actions-up would pin a tag
-  without it).
-
 - `reviewdog/action-actionlint` stays at v1.79.1 until `actions-up` accepts a
   newer tag (reason beside the pin in `.github/workflows/actionlint.yml`).
   Close the Dependabot PRs that bump it.
