@@ -1,6 +1,6 @@
 #!/bin/sh
 # Prints a JDK 17 home for checks/js-only: Gradle 7.6 runs only on Java <= 19 and predates
-# daemon JVM criteria, so the JDK has to be found by hand. Order: JDK17_HOME (CI sets it),
+# daemon JVM criteria, so the JDK has to be found by hand. Order: JDK17_HOME,
 # macOS java_home (`-F`: without it java_home falls back to the default JDK), then SDKMAN,
 # whose JDKs java_home does not list.
 JDK17="${JDK17_HOME:-$(/usr/libexec/java_home -F -v 17 2>/dev/null)}"

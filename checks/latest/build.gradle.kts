@@ -89,29 +89,4 @@ gradle.taskGraph.whenReady {
     }
 }
 
-// These cells run no npm: the plugin's `.d.ts` tasks need only the link tasks, and the
-// npm toolchain feeds only JS/Wasm test tasks, which these cells lack. Left on, the yarn
-// installs (`KotlinNpmInstallTask`, the wasm `KotlinToolingSetupTask`) dominated warm CI
-// lanes: yarn re-downloads its packages on each fresh runner, and two installs serialise
-// on yarn's machine-wide mutex. `download = false` on the Node.js/Yarn specs stops KGP
-// fetching both distributions while configuring (disabling their setup tasks does not),
-// which keeps them out of the size-capped CI cache. Binaryen stays on:
-// wasm executable linking runs it. The yarn-lock copy tasks (`LockCopyTask`) go too: the
-// locks are never committed (AGENTS.md: kotlin-js-store), the store task would read a
-// `yarn.lock` no install wrote, and they failed `check` with "Lock file was changed"
-// after every Kotlin bump.
-tasks.withType<org.jetbrains.kotlin.gradle.targets.js.npm.LockCopyTask>()
-    .configureEach { enabled = false }
-tasks.withType<org.jetbrains.kotlin.gradle.targets.js.npm.tasks.KotlinNpmInstallTask>()
-    .configureEach { enabled = false }
-tasks.withType<org.jetbrains.kotlin.gradle.targets.js.npm.tasks.KotlinToolingSetupTask>()
-    .configureEach { enabled = false }
-for (schema in extensions.extensionsSchema) {
-    val spec = extensions.getByName(schema.name)
-    if (spec is org.jetbrains.kotlin.gradle.targets.web.nodejs.BaseNodeJsEnvSpec) {
-        spec.download.set(false)
-    }
-    if (spec is org.jetbrains.kotlin.gradle.targets.web.yarn.BaseYarnRootEnvSpec) {
-        spec.download.set(false)
-    }
-}
+apply(from = "../no-npm.gradle.kts")

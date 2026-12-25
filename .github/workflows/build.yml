@@ -67,9 +67,7 @@ permissions:
   # writes back to git.
   contents: read
   # SARIF uploads (Detekt + Lint via codeql-action/upload-sarif) require
-  # `security-events: write`; `actions: read` is required by upload-sarif
-  # (incl. private repos). CodeQL *analysis* moved to codeql.yml, but
-  # these stay — upload-sarif needs them independently of CodeQL.
+  # `security-events: write`; `actions: read` is required by upload-sarif.
   security-events: write
   actions: read
   # We appear to need write permission for both pull-requests and
@@ -318,21 +316,6 @@ jobs:
           for r in $RESULTS; do
             [ "$r" = success ] || { echo "::error::preflight or a $OS lane did not succeed (results: $RESULTS); open the failed job above"; exit 1; }
           done
-
-      - name: "Post result in PR comment"
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        if: github.event_name == 'pull_request' && failure()
-        env:
-          GH_WORKFLOW: ${{ github.workflow }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
-            const { OS, GH_WORKFLOW, RUN_URL } = process.env
-            github.rest.issues.createComment({
-              issue_number: context.issue.number, owner: context.repo.owner, repo: context.repo.repo,
-              body: `❌ ${GH_WORKFLOW} [failed](${RUN_URL}) on ${OS}.`,
-            })
 
   verdict-windows:
     name: Build and check on windows

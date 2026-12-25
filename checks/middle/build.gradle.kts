@@ -75,19 +75,4 @@ develocity {
 // ("Task with path '…' not found") instead of passing on nothing.
 tasks.named("check") { dependsOn("tsApiCheck", "wasmTsApiCheck") }
 
-// No npm in this cell: see `checks/latest/build.gradle.kts` for why each switch is off.
-tasks.withType<org.jetbrains.kotlin.gradle.targets.js.npm.LockCopyTask>()
-    .configureEach { enabled = false }
-tasks.withType<org.jetbrains.kotlin.gradle.targets.js.npm.tasks.KotlinNpmInstallTask>()
-    .configureEach { enabled = false }
-tasks.withType<org.jetbrains.kotlin.gradle.targets.js.npm.tasks.KotlinToolingSetupTask>()
-    .configureEach { enabled = false }
-for (schema in extensions.extensionsSchema) {
-    val spec = extensions.getByName(schema.name)
-    if (spec is org.jetbrains.kotlin.gradle.targets.web.nodejs.BaseNodeJsEnvSpec) {
-        spec.download.set(false)
-    }
-    if (spec is org.jetbrains.kotlin.gradle.targets.web.yarn.BaseYarnRootEnvSpec) {
-        spec.download.set(false)
-    }
-}
+apply(from = "../no-npm.gradle.kts")

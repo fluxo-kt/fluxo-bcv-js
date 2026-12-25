@@ -34,13 +34,6 @@ jobs:
             api.github.com:443
             github.com:443
 
-      - name: React to the comment right away
-        uses: dkershner6/reaction-action@7aa897865eb9a5a1b9d6f1ab16bfcae1ce1b0334 # v3.0.0
-        continue-on-error: true
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          reaction: "rocket"
-
       - name: Fast-forward and push
         uses: sequoia-pgp/fast-forward@ea7628bedcb0b0b96e94383ada458d812fca4979 # v1.0.0
         with:

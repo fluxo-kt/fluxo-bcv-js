@@ -17,22 +17,19 @@ the user.**
   workflows). A file argument checks only that file, so a broken sibling you
   also touched stays invisible. YAML parse errors (e.g. an unquoted `: ` in a
   step `name:`) make GitHub reject the whole workflow.
-- `codeql.yml`: SAST, advisory, NOT required; builds ONLY `:plugin` (see below).
 - `release.yml`: `v*` tags. `pr-fast-forward.yml`: `/ff` merge via PR comment.
-  `baselines.yml`: baseline regen on PRs (below). `dependency-submission.yml`:
-  submits dep graph that feeds Dependabot alerts.
+  `dependency-submission.yml`: submits dep graph that feeds Dependabot alerts.
 
 ## Alerts clear on a `dev` merge
 Dependabot alerts + dep graph are scoped to the default branch (`dev`) ⇒ a CI/
 supply-chain fix CLEARS them once it ff-merges to `dev`; no `main` round-trip.
 (Branch model + flow → root AGENTS.md.)
 
-## Dependabot — two ecosystems, two paths
-- **Gradle bump-PR** → mergeable. If a Gradle dep changed (esp. KGP / BCV /
-  `fluxo-kmp-conf`), run `./updateBaseline` before merge (refreshes
-  `dependencies/*.txt` + any drifted api dumps).
-- **GH-Actions bump-PR** → **NEVER merge directly.** Kept ONLY as a *detection
-  signal*. Authoritative channel = `actions-up` CLI (`actions-up --style sha
+## Dependabot PRs are a detection signal, never merged
+- **Gradle bump-PR** → take the bump into the next batch update (root `AGENTS.md`:
+  one batch, then `./updateBaseline`), then **close** the PR: it carries no
+  refreshed baselines and misses the pins in `checks/*`.
+- **GH-Actions bump-PR** → **NEVER merge directly.** Authoritative channel = `actions-up` CLI (`actions-up --style sha
   --mode major --min-age-exclude '^fluxo-kt/' --yes` — SHA-pins with a version comment, the provenance a bare
   dependabot `uses:` bump lacks). Apply, push to `dev`, then **close** the
   dependabot PR. Never hand-edit `uses:` SHAs (no provenance trail). **`actions-up` skips releases younger than a day and then pins the newest OLDER one, even below the current pin, and reports success; the exemption keeps our own fresh releases in. After ANY run, check that each changed path exists at its new SHA (`gh api` call below). Before `-y`, read the `--dry-run` list: `--include-branches` turns a branch ref (`@dev`) into the newest release even when that release lacks the action, and still reports success; for each such line, check the path exists at the proposed tag (`gh api repos/<o>/<r>/contents/<path>?ref=<tag>`), and where it does not, pin the pushed branch commit (read with `git rev-parse origin/<branch>`, then that same API check) marked `# actions-up-ignore` with the reason.**
@@ -53,7 +50,6 @@ direct-pushes `dev`/`main` with no PR ceremony, while the `/ff` bot (a
 github-actions *app*, not an org-admin user) + external contributors stay gated
 by required checks ⇒ a red dependabot/feature *auto-merge* is still blocked (the
 recurrence target). Reset `bypass_actors=[]` to re-impose PR-only on everyone.
-CodeQL is deliberately NOT required (advisory).
 - **Corollary trap — NEVER add a file-path filter (`paths-ignore` OR `paths`)
   to build.yml's `pull_request` trigger.** An `on:`-level path filter emits no
   check runs for a non-matching PR → the required contexts never report → every
@@ -76,7 +72,7 @@ gates on, always fresh, zero compute):
 `…/github/check-runs/<owner>/<repo>/dev?nameFilter=Build%20and%20check%20on%20ubuntu&label=Build`.
 `nameFilter` is EXACT-match → pins ubuntu (both OSes run the same lanes; both
 are ruleset-required on an immutable-between-merges `dev` ⇒ ubuntu-green ⟺
-all-green, except owner bypass pushes; EXCLUDES advisory CodeQL). A job rename detaches the
+all-green, except owner bypass pushes). A job rename detaches the
 badge → renders grey "unknown" (NOT red) → update `nameFilter` in lockstep.
 Tracks `dev`, not `main`.
 
@@ -96,20 +92,10 @@ push, so:
   default), so caches never pile up per PR and no cleanup workflow is needed.
   Required checks still come from the PR run, attached to the merged SHA. After
   a dependency-changing merge, seed now: `gh workflow run build.yml --ref dev`.
-- **`baselines.yml` MUST dispatch `build.yml` after pushing baselines**
-  (`gh workflow run build.yml --ref <head branch>`, needs `actions: write`).
-  Its push starts no workflow, so without the dispatch the new head never gets
-  the ruleset's required contexts and the PR cannot merge. It regenerates
-  automatically on Dependabot Gradle PRs (dependency-guard files only; API
-  dumps and Detekt/Lint baselines stay out so a dependency's effect fails a
-  check for review) and fully on any same-repo PR labelled `baseline-regen`.
-  Same design as fluxo's workflow, whose header comment carries the security
-  reasoning: `pull_request`, read-only regen, patch accepted only for baseline
-  paths by a job that runs no PR code.
 - **The caches on `dev` must fit GitHub's free 10 GB repo limit.** Only `dev`
   writes caches (setup-gradle is read-only on every other ref): each
-  build.yml lane job saves its own Gradle-home entries, and CodeQL saves its
-  own, so a new lane, target or toolchain download grows the total. Past the
+  build.yml lane job saves its own Gradle-home entries, so a new lane, target or
+  toolchain download grows the total. Past the
   limit GitHub evicts least-recently-used entries, including ones the same run
   needs, and setup-gradle does not re-save an evicted entry while its job key
   still matches, so the loss lasts until the next `dev` commit. After such a
@@ -137,30 +123,17 @@ bare string env.
 it isn't named `classpath`. If a NEW never-shipped coord alerts under
 `manifest=settings.gradle.kts`, the filter regressed — don't bump/dismiss the dep.
 
-## CodeQL advisory (`codeql.yml`)
-The java-kotlin extractor hard-fails (`KotlinVersionTooRecentError`) on Kotlin
-newer than its bundled ceiling — github/codeql pins one compiled extractor per
-Kotlin (`versions.bzl`), no skip switch. While CodeQL ran in `build.yml` it
-traced the `checks/*` smoke builds (compiling `kotlinLatest`, an RC) → killed the
-matrix ~6mo. So it lives alone, builds ONLY `:plugin` (at the repo's
-stable Kotlin; `checks/*` are fixtures, not scan targets), through `classes`
-because the public types are Java and only compiled code is analysed. Build step needs
-`--no-daemon` + `-Pkotlin.compiler.execution.strategy=in-process` (both daemons
-escape tracing) + `--no-build-cache --rerun-tasks` (a cache hit ⇒ empty DB / "no
-source seen"). Action SHA-pinned but `tools:` omitted so the bundle/ceiling
-floats. **Advisory by design: goes red when repo Kotlin crosses the ceiling**
-(log reads `Kotlin version X is too recent … supports versions below Y`) and
-turns green again once a newer bundle raises the ceiling; never blocks merges.
-
-## No OSSF Scorecard (added 1.1.0, removed `5d7bff3`)
-Its generic repo-hygiene checklist is structurally N/A for a solo stop-gap:
-nearly every finding was noise (CodeReview/Fuzzing/CII want a team;
-BinaryArtifacts flags the *required* wrapper jars; Token-Permissions flags the
-*necessary* `security-events: write`). Useful checks are covered elsewhere —
-pinning via `actions-up`, freshness via Dependabot; the lone real gap
-(SecurityPolicy) is closed by `SECURITY.md`. **Decision rule (vs CodeQL, kept):
-advisory tooling earns its keep only when findings are actionable for THIS repo
-— Scorecard's never were, so don't re-add.**
+## No CodeQL, no OSSF Scorecard
+**Decision rule: advisory tooling earns its keep only when its findings are
+actionable for THIS repo.**
+- CodeQL never reported a finding here, and its java-kotlin extractor hard-fails
+  (`KotlinVersionTooRecentError`) on Kotlin newer than its bundled ceiling, so it
+  goes red when this repo adopts a new Kotlin. The plugin runs inside the
+  user's own build and takes no untrusted input.
+- Scorecard's generic checklist does not fit a solo stop-gap: CodeReview, Fuzzing
+  and CII want a team, BinaryArtifacts flags the *required* wrapper jars,
+  Token-Permissions the *necessary* `security-events: write`. Pinning is covered by
+  `actions-up`, freshness by Dependabot, SecurityPolicy by `SECURITY.md`.
 
 - **Before pushing ANY change to a workflow or composite action, run it locally under `act` and read the outputs a later step consumes.** Running its script alone never exercises the action wiring (inputs, outputs, the caller's `if:`); a push is the only other test, paid with a CI round or a broken release. `act` needs a running Docker daemon (set `DOCKER_HOST` to its socket when it is not `/var/run/docker.sock`); bash-and-curl steps run on `-P <the job`s runs-on label>=buildpack-deps:bookworm-curl`. The fluxo-kmp-conf action at an unpushed `@dev` runs from its local checkout with `--local-repository fluxo-kt/fluxo-kmp-conf@dev=<path>`, so its push never has to come first. `act` and `actionlint` never apply this repo`s own policy, which judges workflow AND guide text: before committing any such edit, run `./gradlew check`. Name in the commit body each step run with faked secrets or OIDC.
 

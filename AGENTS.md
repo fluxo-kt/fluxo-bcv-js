@@ -140,8 +140,7 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   `java-diff-utils` unified diff; uses `lines()` (CRLF-safe). The nullable
   `projectApiFile` + `nonExistingProjectApiFile` pair is a documented
   workaround for gradle/gradle#2016.
-- `GradleUtils.kt` — `namedCompat()`, `maybeRegister()`, `task<T>()`. Use
-  these (Gradle 8.6+ adds lazy name filtering; fallback for older).
+- `GradleUtils.kt` — `maybeRegister()`, `task<T>()`. Use these.
 - `ValidateKotlinVersion.kt`, `FluxoBcvTsState.kt`, `DirConfig.kt`,
   `TargetConfig.kt` — small/structural; purpose evident from filename.
 
@@ -186,7 +185,7 @@ klib.api baseline the cell deliberately does not commit, and a plain run of
 
 ## JDKs
 CI matrix runs **JDK 21 (Temurin)** on Ubuntu/Windows for `build.yml`.
-`release.yml` and `baselines.yml` also use **JDK 21**. JitPack uses
+`release.yml` also uses **JDK 21**. JitPack uses
 **openjdk21**. Local dev: 21 matches all CI surfaces. Stay on 21 while
 `checks/middle` pins Gradle 8.14.x: running Gradle on JDK 25 needs Gradle 9.1+
 (Gradle's compatibility matrix), so a newer default splits the lanes across
@@ -281,8 +280,8 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   `kotlin { jvmToolchain(...) }` won't be where you expect.
 - **`afterEvaluate` is required** — KMP target collection isn't ready
   earlier. Code has a `FIXME` to make this lazy; respect it.
-- **`DBG` constant is gone** (1.1.0). Diagnostics route through Gradle's
-  logger — `./gradlew apiCheck --debug` surfaces compat-shim drift.
+- **`./gradlew apiCheck --debug` prints the compilation and binaries the plugin
+  found**: look there first when a target gets no tasks.
 - **`DirConfig.COMMON` cleaner ordering** is load-bearing — preserve
   `mustRunAfter(bcvCheckCleaner/bcvBuild/bcvCheck)` or BCV ≤ 0.14's
   `jvmApiCheck` fails with "Expected a single file …" once a `.d.ts` sits
@@ -393,7 +392,7 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   not the link task** (`dtsGenerationTaskCompat` says why it is found by
   name). Kotlin 2.5 also reorders class members, so a Kotlin 2.5 bump
   rewrites `.d.ts` baselines.
-- **wasmWasi is intentionally skipped** (`ALLOW_WASM_WASI=false`). Don't
+- **wasmWasi is intentionally skipped** (`isTsCompat`). Don't
   enable until Kotlin emits `.d.ts` for it.
 - **`updateBaseline` is a shell script, not a Gradle task.** Calling
   `./gradlew apiDump` from root only refreshes the plugin's own dump,
@@ -410,14 +409,10 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   Kotlin/JS dev-toolchain transitives that are NEVER shipped (plugin runtime
   = java-diff-utils) + aborts security-update runs. The `.d.ts` baselines are
   compiler-derived (npm-toolchain-independent), so pinning protects nothing
-  the checks assert. So the KMP cells run no npm at all: their build scripts
-  disable the yarn installs (`KotlinNpmInstallTask`, `KotlinToolingSetupTask`),
-  which feed only test tasks these cells lack and were most of each warm CI
-  lane, set `download = false` on the Node.js/Yarn specs (KGP fetches both
-  while configuring even with their setup tasks off), and disable the lock
-  copy tasks (`LockCopyTask`), which failed `check` with "Lock file was
-  changed" after each Kotlin bump. A cell that gains JS/Wasm tests must undo
-  all of that; if it then needs pinned npm versions,
+  the checks assert. So the KMP cells run no npm at all:
+  `checks/no-npm.gradle.kts` switches it off and says why for each switch. A
+  cell that gains JS/Wasm tests must stop applying it; if it then needs pinned
+  npm versions,
   rename the lock via `YarnRootExtension.lockFileName` (unindexed name).
 - ⚠ **Hit something else surprising? Add it here and tell the user.**
 
