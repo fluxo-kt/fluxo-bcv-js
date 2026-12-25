@@ -14,8 +14,8 @@ import org.gradle.work.DisableCachingByDefault
 import org.gradle.work.NormalizeLineEndings
 
 /**
- *
- * @TODO Replace with Copy task?
+ * Not a `Copy` task: it picks one declaration file and normalises its line endings and
+ * trailing blank lines, so the same API gives the same baseline on every OS and Kotlin.
  *
  * @see kotlinx.validation.KotlinApiBuildTask
  * @see kotlinx.validation.configureApiTasks
@@ -76,33 +76,10 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
             )
         }
 
-        // 1) Copy the built TS definitions.
-        // 2) Make sure the file uses \n line endings and has a final new line.
-        val lines = mutableListOf<String>()
-        var lastEmpty = 0
-        sorted.first().useLines { linesSeq ->
-            for (line in linesSeq) {
-                val cleanLine = line.trimEnd()
-                lines.add(cleanLine)
-                if (cleanLine.isEmpty()) {
-                    lastEmpty++
-                } else {
-                    lastEmpty = 0
-                }
-            }
-        }
-        if (lastEmpty == 0) {
-            lines.add("")
-        } else if (lastEmpty > 1) {
-            val size = lines.size
-            lines.subList(size - (lastEmpty - 1), size).clear()
-        }
+        // `\n` line endings, no trailing whitespace, exactly one final new line.
+        val lines = sorted.first().readLines().map { it.trimEnd() }.dropLastWhile { it.isEmpty() }
         val outputFile = outputFile.get().asFile
-        outputFile.bufferedWriter().use {
-            lines.joinTo(it, "\n")
-        }
-        if (logger.isDebugEnabled) {
-            logger.debug(" >> Saved API file: {}", outputFile)
-        }
+        outputFile.writeText((lines + "").joinToString("\n"))
+        logger.debug(" >> Saved API file: {}", outputFile)
     }
 }

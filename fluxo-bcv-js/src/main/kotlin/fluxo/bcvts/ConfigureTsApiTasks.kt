@@ -26,7 +26,6 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 import org.gradle.language.base.plugins.LifecycleBasePlugin.VERIFICATION_GROUP
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinSingleTargetExtension
-import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation.Companion.MAIN_COMPILATION_NAME
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsBinaryMode
@@ -114,7 +113,7 @@ internal fun Project.configureTsApiTasks(useEmbedded: Boolean) {
     val apiDump = "$API$SUFFIX_DUMP".let { tasks.maybeRegister(it) }
     val apiCheck = "$API$SUFFIX_CHECK".let { taskName ->
         tasks.maybeRegister(taskName).also { t ->
-            tasks.namedCompat { it == CHECK_TASK_NAME }.configureEach {
+            tasks.matching { it.name == CHECK_TASK_NAME }.configureEach {
                 dependsOn(t)
             }
         }
@@ -197,11 +196,8 @@ private fun Project.configureTarget(target: KotlinTarget, state: FluxoBcvTsState
         return
     }
 
-    val compilations = target.jsCompilationsCompat
-        ?.namedCompat { it == MAIN_COMPILATION_NAME }
-        .orEmpty()
-
-    if (compilations.isEmpty()) {
+    val compilation = target.mainJsCompilationCompat
+    if (compilation == null) {
         // A TS-capable target with no tasks means the user's `.d.ts` baseline is
         // silently unenforced, so say it at warn level, never skip quietly.
         val reason = if (target.isLegacyJsCompat) {
@@ -220,26 +216,15 @@ private fun Project.configureTarget(target: KotlinTarget, state: FluxoBcvTsState
     }
 
     // Find the KotlinJsIrLink tasks in a few ways
+    logger.debug(" >> compilation {} // {}", compilation, compilation.javaClass)
     val binaries = LinkedHashSet<JsBinary>().also { binaries ->
         target.tsBinariesCompat?.let { binaries.addAll(it) }
-        for (compilation in compilations) {
-            if (logger.isDebugEnabled) {
-                logger.debug(
-                    " >> compilation {}: {} // {}",
-                    compilation.name,
-                    compilation,
-                    compilation.javaClass,
-                )
-            }
-            compilation.binariesCompat?.let { binaries.addAll(it) }
-        }
+        compilation.binariesCompat?.let { binaries.addAll(it) }
     }.filterIsInstance<JsIrBinary>()
         .filter { it.mode == KotlinJsBinaryMode.PRODUCTION && it.generateTsCompat != false }
 
-    if (logger.isDebugEnabled) {
-        binaries.forEach {
-            logger.debug(" >> binary {}: {} // {}", it.name, it, it.javaClass)
-        }
+    binaries.forEach {
+        logger.debug(" >> binary {}: {} // {}", it.name, it, it.javaClass)
     }
 
     val targetName = target.name
@@ -276,7 +261,6 @@ private fun Project.configureTarget(target: KotlinTarget, state: FluxoBcvTsState
             candidates.map { it.name },
         )
     }
-    val linkTasks: Set<KotlinJsIrLink> = setOfNotNull(linkTask)
     // KGP 2.5+ writes the chosen binary's `.d.ts` in its own task (see `dtsGenerationTaskCompat`).
     val dtsTask = linkTask?.let { dtsGenerationTaskCompat(it, targetName) }
 
@@ -298,14 +282,14 @@ private fun Project.configureTarget(target: KotlinTarget, state: FluxoBcvTsState
         targetName = targetName,
         dirConfig = state.dirConfig,
     )
-    configureKotlinCompilation(this, state, targetConfig, linkTasks, dtsTask)
+    configureKotlinCompilation(this, state, targetConfig, linkTask, dtsTask)
 }
 
 private fun configureKotlinCompilation(
     project: Project,
     state: FluxoBcvTsState,
     targetConfig: TargetConfig,
-    linkTasks: Set<KotlinJsIrLink>,
+    linkTask: KotlinJsIrLink?,
     dtsTask: TaskProvider<*>?,
 ) {
     val buildFileName = when {
@@ -325,14 +309,14 @@ private fun configureKotlinCompilation(
         // 2.5+, where the library link writes no declarations, instead of joining it.
         // `files(dtsTask)` is that task's only output folder. The explicit `dependsOn` is
         // required: the filtered tree alone did not order the build after it (KGP 2.5.0-RC2).
-        val sources = dtsTask?.let { listOf(project.files(it).asFileTree) }
-            ?: linkTasks.map { it.destinationDirectory.asFileTree }
-        generatedDefinitions.setFrom(
-            sources.map { tree ->
-                tree.matching { SRC_EXTS.forEach { ext -> this.include("*$ext") } }
-            },
-        )
-        dependsOn(dtsTask ?: linkTasks)
+        val source = dtsTask?.let { project.files(it).asFileTree }
+            ?: linkTask?.destinationDirectory?.asFileTree
+        source?.let { tree ->
+            generatedDefinitions.setFrom(
+                tree.matching { SRC_EXTS.forEach { ext -> this.include("*$ext") } },
+            )
+        }
+        (dtsTask ?: linkTask)?.let { dependsOn(it) }
 
         outputFile.set(buildFile)
     }

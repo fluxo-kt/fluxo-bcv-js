@@ -3,13 +3,13 @@
 package fluxo.bcvts
 
 import kotlinx.validation.ApiValidationExtension
-import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.tasks.TaskProvider
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation.Companion.MAIN_COMPILATION_NAME
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.HasBinaries
@@ -21,9 +21,6 @@ import org.jetbrains.kotlin.gradle.targets.js.ir.JsIrBinary
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsBinaryContainer
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
-
-// WASM WASI is incompatible with the TS generation in Kotlin 2.0.0.
-private const val ALLOW_WASM_WASI = false
 
 /**
  * A path to a directory containing an API dump.
@@ -60,7 +57,8 @@ internal val Project.kotlinExtensionCompat: KotlinProjectExtension
 /** True iff Kotlin can emit `.d.ts` for this target (so it gets TS API tasks). */
 internal val KotlinTarget.isTsCompat: Boolean
     get() {
-        if (!ALLOW_WASM_WASI && isWasmWasi) return false
+        // Kotlin emits no declarations for wasmWasi.
+        if (isWasmWasi) return false
         safe { if (name == "js" || name == "wasmJs") return true }
         safe { if (platformType == KotlinPlatformType.js) return true }
         safe { if (this is KotlinJsIrTarget) return true }
@@ -97,10 +95,12 @@ internal val KotlinTarget.tsBinariesCompat: KotlinJsBinaryContainer?
     }
 
 /**
+ * The `main` compilation, the only one whose declarations are published.
+ *
  * @see KotlinJsIrTarget.compilations
  * @see KotlinJsTarget.compilations
  */
-internal val KotlinTarget.jsCompilationsCompat: NamedDomainObjectContainer<out KotlinJsCompilation>?
+internal val KotlinTarget.mainJsCompilationCompat: KotlinJsCompilation?
     get() {
         safe {
             if (this is KotlinJsIrTarget) {
@@ -108,10 +108,10 @@ internal val KotlinTarget.jsCompilationsCompat: NamedDomainObjectContainer<out K
                 // idempotent — when the build script already called it, a second
                 // call throws `DuplicateTaskException` (its validation task exists).
                 // That failure means "already enabled", so it must never discard
-                // the compilations (sharing one `safe { }` silently dropped every
+                // the compilation (sharing one `safe { }` silently dropped every
                 // JS target of such consumers).
                 safe { generateTypeScriptDefinitionsCaller() }
-                return compilations
+                return compilations.findByName(MAIN_COMPILATION_NAME)
             }
         }
         return null
@@ -395,7 +395,7 @@ private fun Any.abiScopes(): List<Any> {
 // block is swallowed and the build stays green. Only `checks/isolated/sweep` shows it.
 //
 // `inline` is preserved for the non-local-return flow in
-// `KotlinTarget.jsCompilationsCompat`; introducing a `@PublishedApi`
+// `KotlinTarget.mainJsCompilationCompat`; introducing a `@PublishedApi`
 // internal logger or helper would leak into the plugin's BCV baseline
 // (BCV 0.14 `nonPublicMarkers` applies at class scope, not method scope).
 internal inline fun <R> safe(body: () -> R): R? = try {

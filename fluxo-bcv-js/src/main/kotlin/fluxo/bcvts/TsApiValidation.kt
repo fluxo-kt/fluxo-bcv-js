@@ -64,10 +64,7 @@ internal object TsApiValidation {
         target.plugins.withId(PLUGIN_ID_KMP, action)
         target.plugins.withId(PLUGIN_ID_KJS, action)
 
-        // Helpful warnings if neither Kotlin nor a validator source is
-        // configured. Runs once at the end of project configuration,
-        // independent of the trigger; the conditions are complementary
-        // (the trigger fires only when these errors do NOT).
+        // Without Kotlin the trigger below never fires, so say why nothing happens.
         target.afterEvaluate {
             val plugins = plugins
             if (!plugins.hasPlugin(PLUGIN_ID_KMP) && !plugins.hasPlugin(PLUGIN_ID_KJS)) {
@@ -77,21 +74,6 @@ internal object TsApiValidation {
                     " Fluxo-BCV-JS does nothing. \n" +
                     "Please read the setup instructions at " +
                     "https://kotlinlang.org/docs/multiplatform-get-started.html"
-                logger.error(message)
-                return@afterEvaluate
-            }
-            val external = plugins.hasPlugin(PLUGIN_ID_BCV)
-            val embedded = kgpAbiValidationEnabledCompat()
-            if (!external && !embedded) {
-                val message = "Neither the external KotlinX BCV plugin " +
-                    "(`$PLUGIN_ID_BCV`) nor KGP-embedded `abiValidation` is " +
-                    "configured on the :$name project. " +
-                    "Fluxo-BCV-JS requires one of them. \n" +
-                    "Apply the external plugin in this module. If the root project " +
-                    "applies it, as its own setup guide says, move it from there: " +
-                    "applied in both places, it fails the build. " +
-                    "\nOR enable embedded mode via " +
-                    "$ENABLE_ABI_VALIDATION_HINT."
                 logger.error(message)
             }
         }
@@ -105,7 +87,19 @@ internal object TsApiValidation {
         afterEvaluate {
             val external = plugins.hasPlugin(PLUGIN_ID_BCV)
             val embedded = kgpAbiValidationEnabledCompat()
-            if (!external && !embedded) return@afterEvaluate
+            if (!external && !embedded) {
+                val message = "Neither the external KotlinX BCV plugin " +
+                    "(`$PLUGIN_ID_BCV`) nor KGP-embedded `abiValidation` is " +
+                    "configured on the :$name project. " +
+                    "Fluxo-BCV-JS requires one of them. \n" +
+                    "Apply the external plugin in this module. If the root project " +
+                    "applies it, as its own setup guide says, move it from there: " +
+                    "applied in both places, it fails the build. " +
+                    "\nOR enable embedded mode via " +
+                    "$ENABLE_ABI_VALIDATION_HINT."
+                logger.error(message)
+                return@afterEvaluate
+            }
 
             val ext = extensions.getByType(FluxoBcvTsExtension::class.java)
             val preference: Boolean? = ext.preferEmbedded.orNull
