@@ -81,7 +81,7 @@ internal object TsApiValidation {
                 return@afterEvaluate
             }
             val external = plugins.hasPlugin(PLUGIN_ID_BCV)
-            val embedded = kgpAbiValidationEnabledCompat
+            val embedded = kgpAbiValidationEnabledCompat()
             if (!external && !embedded) {
                 val message = "Neither the external KotlinX BCV plugin " +
                     "(`$PLUGIN_ID_BCV`) nor KGP-embedded `abiValidation` is " +
@@ -104,7 +104,7 @@ internal object TsApiValidation {
         // FIXME: Support lazy initialization of the targets and extension.
         afterEvaluate {
             val external = plugins.hasPlugin(PLUGIN_ID_BCV)
-            val embedded = kgpAbiValidationEnabledCompat
+            val embedded = kgpAbiValidationEnabledCompat()
             if (!external && !embedded) return@afterEvaluate
 
             val ext = extensions.getByType(FluxoBcvTsExtension::class.java)

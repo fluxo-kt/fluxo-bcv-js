@@ -345,11 +345,16 @@ private const val CHECK_KOTLIN_ABI_TASK = "checkKotlinAbi"
 private const val UPDATE_KOTLIN_ABI_TASK = "updateKotlinAbi"
 
 /**
- * Whether the user switched on KGP-embedded ABI validation for this project.
+ * True iff the user switched on KGP's embedded ABI validation, top-level or
+ * on any target. Drives the embedded-mode trigger in [FluxoBcvTsPlugin].
+ *
  * KGP 2.2/2.3: the extension's `enabled` flag decides. KGP 2.4+: that flag is
  * gone (its getter throws, so it reads as unreadable) and the tasks above decide.
+ *
+ * @see org.jetbrains.kotlin.gradle.dsl.abi.AbiValidationMultiplatformExtension
+ * @see org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
  */
-private fun Project.abiValidationEnabled(): Boolean {
+internal fun Project.kgpAbiValidationEnabledCompat(): Boolean {
     val enabledFlags = extensions.findByName("kotlin")?.abiScopes()
         ?.mapNotNull { it.findAbiExt()?.readAbiEnabled() }
         .orEmpty()
@@ -379,16 +384,6 @@ private fun Any.abiScopes(): List<Any> {
     }
     return scopes
 }
-
-/**
- * True iff the user switched on KGP's embedded ABI validation, top-level or
- * on any target. Drives the embedded-mode trigger in [FluxoBcvTsPlugin].
- *
- * @see org.jetbrains.kotlin.gradle.dsl.abi.AbiValidationMultiplatformExtension
- * @see org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
- */
-internal val Project.kgpAbiValidationEnabledCompat: Boolean
-    get() = abiValidationEnabled()
 
 // Reflective compat seams: swallow API-drift exceptions, propagate JVM
 // errors. The narrow catch set is the contract; `Throwable` would absorb

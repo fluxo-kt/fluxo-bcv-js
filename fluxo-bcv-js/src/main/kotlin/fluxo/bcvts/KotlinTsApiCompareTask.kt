@@ -92,7 +92,6 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
             )
         }
 
-        // Normalize case-sensitivity
         val diff = compareFiles(expectedFile, actualFile)
         if (!diff.isNullOrBlank()) {
             error(

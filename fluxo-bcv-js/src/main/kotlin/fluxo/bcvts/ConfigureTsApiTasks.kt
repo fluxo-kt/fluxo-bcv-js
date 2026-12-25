@@ -15,7 +15,6 @@
 package fluxo.bcvts
 
 import kotlinx.validation.ApiValidationExtension
-import org.gradle.api.DefaultTask
 import org.gradle.api.DomainObjectCollection
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -352,28 +351,22 @@ private fun Project.configureCheckTasks(
     state: FluxoBcvTsState,
     config: TargetConfig,
 ) {
-    val apiCheckTaskName = config.apiTaskName(SUFFIX_CHECK)
     val apiDumpTaskName = config.apiTaskName(SUFFIX_DUMP)
 
-    val apiCheckDir = config.apiDir
+    val referenceFile = config.apiDir.zip(buildFile) { dir, file ->
+        dir.file(file.asFile.name)
+    }
 
-    val apiCheck: TaskProvider<out DefaultTask>
-
-    fun DefaultTask.configureApiCheckTask() {
+    // Not BCV's `KotlinApiCompareTask`: BCV 0.15 replaced its plain setters with lazy
+    // properties, and a call to the wrong shape fails at task realization, past any
+    // `try`/`catch` around the configuration.
+    val apiCheck = task<KotlinTsApiCompareTask>(config.apiTaskName(SUFFIX_CHECK)) {
         isEnabled = apiCheckEnabled(project.name, state.bcv) &&
             apiBuildTask.map { it.enabled }.getOrElse(true)
         group = VERIFICATION_GROUP
         description = "Checks signatures of public TypeScript API against the " +
             "golden value in API folder for :${project.name}"
         dependsOn(apiBuildTask)
-    }
-
-    val referenceFile = apiCheckDir.zip(buildFile) { dir, file ->
-        dir.file(file.asFile.name)
-    }
-
-    fun registerCustomApiCheckTask() = task<KotlinTsApiCompareTask>(apiCheckTaskName) {
-        configureApiCheckTask()
         compareApiDumps(
             referenceFile = referenceFile.get().asFile,
             buildFile = buildFile.get().asFile,
@@ -446,29 +439,6 @@ private fun Project.configureCheckTasks(
         bcvDump.configure {
             dependsOn(apiBuildTask)
         }
-
-        apiCheck = registerCustomApiCheckTask()
-    } else {
-        // Always use the plugin's own `KotlinTsApiCompareTask` (a JVM-side
-        // `java-diff-utils`-based comparator). Wrapping BCV's
-        // `KotlinApiCompareTask` was attempted historically, but that path is
-        // unsound across the supported BCV matrix:
-        // - On BCV 0.8-0.14 the public surface is plain (non-lazy) field
-        //   setters (`projectApiDir`, `nonExistingProjectApiDir`,
-        //   `apiBuildDir`); on BCV 0.15+ it switched to `RegularFileProperty`
-        //   (`projectApiFile.set(...)`, `generatedApiFile.set(...)`) and the
-        //   old fields were removed.
-        // - Property setters fire LAZILY at task realization, past the
-        //   surrounding `try`/`catch (Throwable)` scope, so a
-        //   `NoSuchMethodError` against the old shape would propagate as a
-        //   build failure rather than re-routing.
-        // - `KotlinTsApiCompareTask` already works against every supported
-        //   BCV version; the only thing the wrapping ever bought us was
-        //   BCV-style log formatting, which is cosmetic.
-        // See AGENTS.md "Don't fight BCV; integrate" — custom tasks are
-        // explicitly blessed where reflection into `KotlinApiCompareTask`
-        // would be too brittle.
-        apiCheck = registerCustomApiCheckTask()
     }
 
     // The check reads the baseline the dump writes: without an order, Gradle rejects

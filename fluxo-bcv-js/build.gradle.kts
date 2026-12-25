@@ -58,13 +58,6 @@ fkcSetupGradlePlugin(
     enableGenericAndroidLint = true
     setupCoroutines = false
     allWarningsAsErrors = false
-    // Test-only flag (fluxo-kmp-conf `KotlinConfigSetup.kt`): gates the
-    // `LATEST_KOTLIN_LANG_VERSION` overlay for `compileTestKotlin`,
-    // NOT main compilation of the published JAR. Plugin has no tests
-    // today, so the flag is a no-op now; disabled to defang the trap
-    // that adding tests later would inherit RC-flavoured language
-    // version by default.
-    experimentalLatestCompilation = false
 
     publicationConfig {
         version = pluginVersion
@@ -74,11 +67,11 @@ fkcSetupGradlePlugin(
         inceptionYear = "2023"
         // This block alone turns on fluxo-kmp-conf's maven-publish setup
         // (0.16+, no Vanniktech): artifactId `fluxo-bcv-ts` (the plugin
-        // name), the marker version, POM url/licence/developer/scm and
-        // `gradlePlugin.{website,vcsUrl}` all derive from `githubProject`
-        // and the values here. A non-file publish (incl. `publishPlugins`)
-        // refuses to run without the SIGNING_KEY PGP key; `release.yml`
-        // passes it.
+        // name), the marker version, POM url/developer/scm and
+        // `gradlePlugin.{website,vcsUrl}` derive from `githubProject` and the
+        // values here, the POM licence from the root `LICENSE`. A non-file
+        // publish (incl. `publishPlugins`) refuses to run without the
+        // SIGNING_KEY PGP key; `release.yml` passes it.
     }
 
     apiValidation {
@@ -202,6 +195,5 @@ val genKotlinMinVersion = tasks.register("genKotlinMinVersion") {
     }
 }
 // Pass the TaskProvider so Gradle infers the producer relation for
-// every Kotlin compile task consuming `main` sources — including
-// `compileExperimentalLatestKotlin` from fluxo-kmp-conf's overlay.
+// every Kotlin compile task consuming `main` sources.
 kotlin.sourceSets["main"].kotlin.srcDir(genKotlinMinVersion)

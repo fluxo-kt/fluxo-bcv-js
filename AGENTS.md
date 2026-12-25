@@ -334,8 +334,9 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 - **fluxo-kmp-conf (0.16+) owns the whole publication setup; the module's
   `publicationConfig { }` block is what turns it on.** It derives the
   artifactId (`fluxo-bcv-ts`, the plugin name), `project.version` (the
-  marker POM reads it), POM url/licence/developer/scm and
-  `gradlePlugin.{website,vcsUrl}` from `githubProject` and that block. Never
+  marker POM reads it), POM url/developer/scm and
+  `gradlePlugin.{website,vcsUrl}` from `githubProject` and that block, and the
+  POM licence from the root `LICENSE`. Never
   reintroduce manual `version =`/`artifactId`/`pom { }`/`website` wiring: it
   duplicates POM entries. The only override is the POM `<name>`, because
   fluxo-kmp-conf sets it to `projectName`, which also renames the artifact.
