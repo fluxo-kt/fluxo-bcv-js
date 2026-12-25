@@ -74,6 +74,8 @@ fkcSetupGradlePlugin(
         inceptionYear = "2023"
         // Without these two the POM says Apache 2.0, fluxo-kmp-conf's default. The URL names the
         // tag, not a branch: a published version keeps the license it was released with.
+        // Never list Apache 2.0 beside it for the BCV-derived files: Maven reads several licenses
+        // as a choice, so the whole plugin would be offered under Apache. The jars carry both texts.
         licenseName = "MIT + No Capture License (MITNC-1.1)"
         licenseUrl = "https://github.com/fluxo-kt/fluxo-bcv-js/blob/v$pluginVersion/LICENSE"
         // This block alone turns on fluxo-kmp-conf's maven-publish setup
