@@ -9,17 +9,10 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.tasks.TaskProvider
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
-import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation.Companion.MAIN_COMPILATION_NAME
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
-import org.jetbrains.kotlin.gradle.plugin.mpp.HasBinaries
-import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinJsCompilation
 import org.jetbrains.kotlin.gradle.targets.js.KotlinWasmTargetType
-import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsBinaryMode
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
-import org.jetbrains.kotlin.gradle.targets.js.ir.JsIrBinary
-import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsBinaryContainer
-import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 
 /**
@@ -34,13 +27,7 @@ import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
  * @see kotlinx.validation.API_DIR
  */
 internal val ApiValidationExtension?.apiDumpDirectoryCompat: String
-    get() {
-        return try {
-            this?.apiDumpDirectory
-        } catch (_: Throwable) {
-            null
-        } ?: DEFAULT_API_DIR
-    }
+    get() = safe { this?.apiDumpDirectory } ?: DEFAULT_API_DIR
 
 private const val DEFAULT_API_DIR = "api"
 
@@ -54,68 +41,30 @@ private const val DEFAULT_API_DIR = "api"
 internal val Project.kotlinExtensionCompat: KotlinProjectExtension
     get() = extensions.getByName("kotlin") as KotlinProjectExtension
 
-/** True iff Kotlin can emit `.d.ts` for this target (so it gets TS API tasks). */
-internal val KotlinTarget.isTsCompat: Boolean
-    get() {
-        // Kotlin emits no declarations for wasmWasi.
-        if (isWasmWasi) return false
-        safe { if (name == "js" || name == "wasmJs") return true }
-        safe { if (platformType == KotlinPlatformType.js) return true }
-        safe { if (this is KotlinJsIrTarget) return true }
-        safe { if (this is KotlinJsTargetDsl) return true }
-        safe { if (platformType == KotlinPlatformType.wasm) return true }
-        return false
-    }
-
 /**
- * True for a target of the legacy (pre-IR) JS compiler, e.g. `jsLegacy` of `js(BOTH)`
- * on Kotlin < 1.9, which emits no `.d.ts`. Only reports the reason a target got no
- * tasks: it never decides whether one gets them, so a wrong answer cannot hide one.
- *
- * @see org.jetbrains.kotlin.gradle.targets.js.KotlinJsTarget
+ * True for a JS or Wasm-JS target, so it gets TS API tasks. Kotlin emits no
+ * declarations for wasmWasi.
  */
-internal val KotlinTarget.isLegacyJsCompat: Boolean
-    get() = safe { this is KotlinJsTargetDsl && this !is KotlinJsIrTarget } == true
+internal val KotlinTarget.isTsCompat: Boolean
+    get() = !isWasmWasi &&
+        (platformType == KotlinPlatformType.js || platformType == KotlinPlatformType.wasm)
 
 private val KotlinTarget.isWasmWasi: Boolean
     get() = name.contains("WASI", ignoreCase = true) ||
         safe { (this as? KotlinJsIrTarget)?.wasmTargetType == KotlinWasmTargetType.WASI } == true
 
 /**
- * @see KotlinJsIrTarget.binaries
- * @see KotlinJsTarget.binaries
- * @see KotlinJsTargetDsl.binaries
+ * Switches `.d.ts` output on. `false` for a target of the legacy (pre-IR) JS compiler
+ * (`jsLegacy` of `js(BOTH)` on Kotlin < 1.9), which emits none.
  */
-internal val KotlinTarget.tsBinariesCompat: KotlinJsBinaryContainer?
-    get() {
-        safe { if (this is KotlinJsIrTarget) return binaries }
-        safe { if (this is KotlinJsTargetDsl) return binaries }
-        safe { if (this is HasBinaries<*>) return binaries as? KotlinJsBinaryContainer }
-        return null
-    }
-
-/**
- * The `main` compilation, the only one whose declarations are published.
- *
- * @see KotlinJsIrTarget.compilations
- * @see KotlinJsTarget.compilations
- */
-internal val KotlinTarget.mainJsCompilationCompat: KotlinJsCompilation?
-    get() {
-        safe {
-            if (this is KotlinJsIrTarget) {
-                // Own `safe { }`: KGP's `generateTypeScriptDefinitions()` is not
-                // idempotent — when the build script already called it, a second
-                // call throws `DuplicateTaskException` (its validation task exists).
-                // That failure means "already enabled", so it must never discard
-                // the compilation (sharing one `safe { }` silently dropped every
-                // JS target of such consumers).
-                safe { generateTypeScriptDefinitionsCaller() }
-                return compilations.findByName(MAIN_COMPILATION_NAME)
-            }
-        }
-        return null
-    }
+internal fun KotlinTarget.enableTypeScriptDefinitionsCompat(): Boolean {
+    val target = safe { this as? KotlinJsIrTarget } ?: return false
+    // KGP's `generateTypeScriptDefinitions()` is not idempotent: when the build script
+    // already called it, a second call throws `DuplicateTaskException` (its validation
+    // task exists). That failure means "already enabled", so it is ignored.
+    safe { target.generateTypeScriptDefinitionsCaller() }
+    return true
+}
 
 /** @see KotlinJsTargetDsl.generateTypeScriptDefinitions */
 @Volatile
@@ -147,119 +96,21 @@ internal val generateTypeScriptDefinitionsCaller: (KotlinJsTargetDsl.() -> Unit)
 internal val Project.apiValidationExtensionOrNull: ApiValidationExtension?
     get() = safe { extensions.findByType(ApiValidationExtension::class.java) }
 
-/** @see KotlinJsCompilation.binaries */
-@Suppress("IdentifierGrammar")
-internal val KJsCompBinariesCaller: (KotlinJsCompilation.() -> KotlinJsBinaryContainer) =
-    run {
-        val clazz = KotlinJsCompilation::class.java
-        // `getMethod` is the right seam here: KotlinJsCompilation is an
-        // interface in every supported KGP, and the `binaries` getter is
-        // commonly inherited from a parent interface (e.g.
-        // `KotlinJsCompilation : KotlinCompilation<...>` chain).
-        // `getDeclaredMethod` would miss inherited declarations; the
-        // legacy `methods.firstOrNull { startsWith(...) }` would also
-        // false-match `getBinariesFor*`-style additions. `getMethod`
-        // walks the hierarchy and binds signature-strictly to the
-        // no-arg overload via the implicit empty varargs.
-        safe<Unit> {
-            val method = clazz.getMethod("getBinaries")
-            return@run { method.invoke(this) as KotlinJsBinaryContainer }
-        }
-        // No fallback path resolves: the previous JsIrBinary
-        // back-reference field was both absent in modern KGP and
-        // receiver-typed wrong (would have thrown at invocation, not
-        // returned a container). Surface as an invocation-time error so
-        // `binariesCompat`'s upper `safe { }` returns null cleanly,
-        // never throws at class init.
-        return@run { error("KotlinJsCompilation.binaries shim unresolved") }
-    }
-
-/** @see KotlinJsCompilation.binaries */
-internal val KotlinJsCompilation.binariesCompat: KotlinJsBinaryContainer?
-    get() = safe { KJsCompBinariesCaller(this) }
-
-/**
- * `generateTs` is a plain Kotlin `var` (public getter, no `@JvmField`)
- * wherever it exists (`JsBinaries.kt` at KGP v1.8.22, v1.9.x); older KGP
- * has no such property, so `null` there means "not disabled". No
- * field-reflection fallback: it could never run, and `setAccessible`
- * would be the only JDK 9+ API call in a plugin that targets Java 8.
- *
- * @see JsIrBinary.generateTs
- */
-internal val JsIrBinaryGenerateTsCaller: (JsIrBinary.() -> Boolean?) = run {
-    safe<Unit> {
-        // `getMethod` is inheritance-aware and binds to the no-arg overload.
-        val method = JsIrBinary::class.java.getMethod("getGenerateTs")
-        return@run { method.invoke(this) as? Boolean }
-    }
-    return@run { null }
-}
-
-/** @see JsIrBinary.generateTs */
-internal val JsIrBinary.generateTsCompat: Boolean?
-    get() = safe { JsIrBinaryGenerateTsCaller(this) }
-
-// Both direct call paths are compile-time poison under Kotlin 2.3+:
-// `KotlinJsIrLink.mode` is ERROR-level deprecated (KT-81010, Kotlin
-// 2.3.0 compatibility guide), and `modeProperty` is KGP-internal so
-// any `@Suppress("INVISIBLE_MEMBER")` is a brittle compile-time bond
-// to a private API.
-// Fully reflective access survives both the ERROR-level deprecation
-// and a future physical symbol removal in Kotlin 2.4+. On failure
-// `safe { }` returns null and the binary is silently skipped.
-private val KotlinJsIrLinkModeCompatCaller: KotlinJsIrLink.() -> KotlinJsBinaryMode? = run {
-    val clazz = KotlinJsIrLink::class.java
-    // KGP ≤ 2.2.x: public `mode` property → public getter `getMode()`.
-    // `getMethod` is inheritance-aware; KGP may move the getter to a
-    // parent abstract class across versions.
-    safe<Unit> {
-        val m = clazz.getMethod("getMode")
-        if (KotlinJsBinaryMode::class.java.isAssignableFrom(m.returnType)) {
-            return@run { m.invoke(this) as? KotlinJsBinaryMode }
-        }
-    }
-    // KGP 2.2+: internal `modeProperty: Property<KotlinJsBinaryMode>`.
-    // Kotlin `internal` members get JVM name-mangling `$<module>` (e.g.
-    // `getModeProperty$kotlin_gradle_plugin_common`). `getMethod`/
-    // `getDeclaredMethod` against the unmangled name cannot find these;
-    // a focused iteration that accepts exact-or-mangle is required.
-    // The `name == "getModeProperty" || startsWith("getModeProperty$")`
-    // shape avoids the substring smell that would false-match
-    // `getModePropertyOther`.
-    safe<Unit> {
-        val m = clazz.methods.firstOrNull {
-            it.parameterCount == 0 &&
-                (it.name == "getModeProperty" || it.name.startsWith("getModeProperty\$"))
-        } ?: return@safe
-        return@run {
-            @Suppress("UNCHECKED_CAST")
-            (m.invoke(this) as? org.gradle.api.provider.Property<KotlinJsBinaryMode>)
-                ?.orNull
-        }
-    }
-    return@run { null }
-}
-
-internal val KotlinJsIrLink.modeCompat: KotlinJsBinaryMode?
-    get() = safe { KotlinJsIrLinkModeCompatCaller(this) }
-
 // KGP 2.5 (checked on 2.5.0-RC2) moves a binary's `.d.ts` out of its link task into a
 // dedicated `KotlinJsDtsGenerationTask` (`<target><Binary>GenerateTypeScriptDefinitions`,
 // output folder `typescript-definitions/`); the production library link then writes
 // none, so collecting from the link alone finds nothing. The task is found by NAME from
-// the link task (`compileProductionLibraryKotlinJs` → `jsProductionLibrary…`): the
-// `JsIrBinary` that owns it (internal getter `getDtsGenerationTask$…`) is unreachable
-// when the link task comes from the task-name fallback, as in every `checks/` KMP cell.
+// the link task (`compileProductionLibraryKotlinJs` → `jsProductionLibrary…`), because
+// KGP exposes it only through an internal getter.
 // Older KGP registers no such task, so the caller falls back to the link task.
 private const val DTS_GENERATION_TASK_SUFFIX = "GenerateTypeScriptDefinitions"
 
 /** @see org.jetbrains.kotlin.gradle.targets.js.typescript.KotlinJsDtsGenerationTask */
 internal fun Project.dtsGenerationTaskCompat(
-    link: KotlinJsIrLink,
+    linkTaskName: String,
     targetName: String,
 ): TaskProvider<Task>? {
-    val binary = link.name.removePrefix("compile")
+    val binary = linkTaskName.removePrefix("compile")
         .removeSuffix("Kotlin" + targetName.replaceFirstChar { it.uppercaseChar() })
     val name = targetName + binary + DTS_GENERATION_TASK_SUFFIX
     return if (name in tasks.names) tasks.named(name) else null
@@ -395,7 +246,7 @@ private fun Any.abiScopes(): List<Any> {
 // block is swallowed and the build stays green. Only `checks/isolated/sweep` shows it.
 //
 // `inline` is preserved for the non-local-return flow in
-// `KotlinTarget.mainJsCompilationCompat`; introducing a `@PublishedApi`
+// `generateTypeScriptDefinitionsCaller`; introducing a `@PublishedApi`
 // internal logger or helper would leak into the plugin's BCV baseline
 // (BCV 0.14 `nonPublicMarkers` applies at class scope, not method scope).
 internal inline fun <R> safe(body: () -> R): R? = try {
