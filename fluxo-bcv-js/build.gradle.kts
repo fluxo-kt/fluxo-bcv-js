@@ -72,12 +72,6 @@ fkcSetupGradlePlugin(
         developerName = "Artyom Shendrik"
         developerEmail = "artyom.shendrik@gmail.com"
         inceptionYear = "2023"
-        // Without these two the POM says Apache 2.0, fluxo-kmp-conf's default. The URL names the
-        // tag, not a branch: a published version keeps the license it was released with.
-        // Never list Apache 2.0 beside it for the BCV-derived files: Maven reads several licenses
-        // as a choice, so the whole plugin would be offered under Apache. The jars carry both texts.
-        licenseName = "MIT + No Capture License (MITNC-1.1)"
-        licenseUrl = "https://github.com/fluxo-kt/fluxo-bcv-js/blob/v$pluginVersion/LICENSE"
         // This block alone turns on fluxo-kmp-conf's maven-publish setup
         // (0.16+, no Vanniktech): artifactId `fluxo-bcv-ts` (the plugin
         // name), the marker version, POM url/licence/developer/scm and
@@ -98,12 +92,6 @@ fkcSetupGradlePlugin(
 // name that 1.0.x-1.1.x published. `projectName` would rename the artifact.
 publishing.publications.withType<MavenPublication>().configureEach {
     pom { name.set("Fluxo BCV TS") }
-}
-
-// Both licenses require their text in every copy, and consumers get only the jars.
-val licenseFiles = rootProject.layout.projectDirectory.files("LICENSE", "NOTICE")
-tasks.withType<Jar>().configureEach {
-    metaInf { from(licenseFiles) }
 }
 
 // Build-local Maven repo that `checks/js-only` resolves this plugin from.
