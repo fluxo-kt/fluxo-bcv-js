@@ -84,9 +84,7 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   (`-PbcvVersion`), Kotlin 2.3 (`-PkotlinVersion`), via overrides in its
   `settings.gradle.kts`, and external BCV without `abiValidation { }`
   (`-PexternalOnly`), which must stay external because the both-active
-  default would otherwise move its baselines. Check layout against the dump
-  outputs and comparison inputs. Task descriptions can name the right directory
-  while the tasks use the wrong file. Keep new contract checks in the sweep.
+  default would otherwise move its baselines. Keep new contract checks in the sweep.
 - `checks/js-only/` — floor smoke (`bcvMin`, `kotlinMin`, legacy
   `kotlin("js")` plugin, the Gradle 7.6.x floor on JDK 17). Gradle 7.6 cannot
   build the plugin (KGP 2.x, plugin-publish 2.x), so this cell resolves the

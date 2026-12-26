@@ -47,19 +47,14 @@ assert_mode() {  # $1=gradle args  $2=trigger  $3=preferEmbedded label  $4=js di
   # Gradle as a task name), one word otherwise. No `--rerun-tasks`: each
   # baseline is an input of the cacheable compare task, so drift in either
   # layout reruns it; forcing a rebuild of everything only multiplied the cost.
-  gradle apiCheck tasks --all ${1:+"$1"} || fail "checks/dual failed for '$1'"
+  gradle apiCheck "-PexpectedJsDir=$4" "-PexpectedWasmDir=$5" ${1:+"$1"} ||
+    fail "checks/dual failed for '$1'"
   assert_line_once "$1" "$2" "$3"
   # Registration alone passes even if the umbrella loses a dependency.
   for task in tsApiCheck wasmTsApiCheck; do
     grep -Eq "^> Task :$task( UP-TO-DATE| FROM-CACHE)?$" <<<"$OUT" ||
       fail "'$1': apiCheck missed $task"
   done
-  # A missing line can also mean the `.d.ts` tasks were never registered, e.g.
-  # embedded mode wrongly obeying BCV's `validationDisabled` (build.gradle.kts).
-  has "tsApiDump - Syncs API from build dir to $4 dir for" ||
-    fail "'$1': tsApiDump does not sync to $4"
-  has "wasmTsApiDump - Syncs API from build dir to $5 dir for" ||
-    fail "'$1': wasmTsApiDump does not sync to $5"
   echo "ok: '$1' -> trigger=$2, baselines in $4 and $5"
 }
 

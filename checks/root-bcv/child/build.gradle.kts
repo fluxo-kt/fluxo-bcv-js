@@ -20,15 +20,14 @@ kotlin {
     }
 }
 
-// Check the actual child tasks. A trigger line alone cannot prove they exist.
-afterEvaluate {
-    val external = project.hasProperty("externalOnly") || project.hasProperty("bcvVersion")
-    val disabled = project.hasProperty("ignoreChild") || project.hasProperty("disableChild")
-    if (external && disabled) {
+// A root trigger line says nothing about the child's opt-outs or baseline.
+val external = hasProperty("externalOnly") || hasProperty("bcvVersion")
+if (external && (hasProperty("ignoreChild") || hasProperty("disableChild"))) {
+    afterEvaluate {
         check("tsApiCheck" !in tasks.names && "tsApiDump" !in tasks.names)
-    } else {
-        val expected = if (external) "build/signatures" else "api/ts"
-        check(tasks.named("tsApiDump").get().description!!.contains("to $expected dir"))
-        check("tsApiCheck" in tasks.names)
     }
+} else {
+    val expected = if (external) "build/signatures" else "api/ts"
+    extra["expectedBaselines"] = mapOf("ts" to file("$expected/$name.js.d.ts"))
+    apply(from = "../../baselines.gradle.kts")
 }

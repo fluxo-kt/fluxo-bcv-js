@@ -106,11 +106,14 @@ if (hasProperty("brokenDefinitions")) {
     }
 }
 
-// A green `check` must mean the `.d.ts` baselines were compared: name the plugin's
-// tasks explicitly so a silently skipped target fails task-graph resolution
-// ("Task with path '…' not found") instead of passing on nothing.
-tasks.named("check") {
-    dependsOn(if (jsTarget == "js") "tsApiCheck" else "wasInTsApiCheck", "wasmTsApiCheck")
+// Let apiCheck supply its own dependencies so a missing edge stays visible.
+providers.gradleProperty("expectedJsDir").orNull?.let { jsDir ->
+    val wasmDir = providers.gradleProperty("expectedWasmDir").get()
+    extra["expectedBaselines"] = mapOf(
+        "ts" to file("$jsDir/$name.js.d.ts"),
+        "wasmTs" to file("$wasmDir/$name.wasmJs.d.ts"),
+    )
+    apply(from = "../baselines.gradle.kts")
 }
 
 apply(from = "../no-npm.gradle.kts")

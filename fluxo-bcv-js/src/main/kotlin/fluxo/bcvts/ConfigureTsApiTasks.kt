@@ -350,8 +350,7 @@ private fun Project.configureCheckTasks(
         isEnabled = apiBuildTask.get().enabled
         group = OTHER_GROUP
 
-        // Reports the RESOLVED baseline dir (checks/dual's sweep asserts it per
-        // trigger). `/` on every OS; absolute when outside the project.
+        // Show the selected layout with the same separator on every OS.
         val dirName = config.apiDir.get().asFile
             .relativeToOrSelf(project.projectDir).invariantSeparatorsPath
         description = "Syncs API from build dir to $dirName dir for :${project.name}"

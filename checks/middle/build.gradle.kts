@@ -46,17 +46,17 @@ if (hasProperty("bcvVersion")) {
 
 // The `-PembeddedRow` lane row tests embedded mode on KGP 2.2/2.3, where validation is
 // switched on by `enabled` and `referenceDumpDir` lives under `legacyDump` (2.4 moved
-// both). Only embedded mode puts `.d.ts` baselines in `abi/ts`, so the row asserts that
-// path in the `tsApiDump` description. `preferEmbedded` stays unset: with both
+// both). Only embedded mode puts JS baselines in `abi/ts`. Leave `preferEmbedded` unset: with both
 // validators active the default must pick embedded on the oldest KGP that has it.
-val embeddedRow = hasProperty("embeddedRow")
-val embeddedDumpDir = layout.projectDirectory.dir("abi")
-if (embeddedRow) {
+if (hasProperty("embeddedRow")) {
+    val embeddedDumpDir = layout.projectDirectory.dir("abi")
     @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
     kotlin.abiValidation {
         enabled.set(true)
         legacyDump { referenceDumpDir.set(embeddedDumpDir) }
     }
+    extra["expectedBaselines"] = mapOf("ts" to file("abi/ts/$name.js.d.ts"))
+    apply(from = "../baselines.gradle.kts")
 }
 
 // See `checks/latest/build.gradle.kts` for the `publishing.onlyIf { false }`
