@@ -72,8 +72,8 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   (`jvm + js + wasmJs + wasmWasi`; no native target, see its build script), root's Gradle.
 - `checks/middle/` — matrix interior (`kotlinMiddle` + `bcvMiddle`, its own
   Gradle wrapper). Catches drift between floor and ceiling. Its CI lane adds
-  two rows (build script explains): `-PbcvVersion=0.14.0`, the only test of the
-  COMMON cleaner on a BCV that needs it, and `-PembeddedRow`, the only test of
+  two rows (build script explains): `-PbcvVersion=0.14.0` tests JVM dump isolation
+  and the COMMON cleaner on a BCV that needs it, and `-PembeddedRow` tests
   KGP 2.2/2.3 embedded mode's `legacyDump.referenceDumpDir`.
 - `checks/kgp-only/` — embedded-only path: KGP `abiValidation { }`,
   NO external BCV. Validates dual-mode trigger + `DirConfig.TARGET_DIR`.
@@ -136,7 +136,9 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   All access wrapped in `safe { }`. Add new shims here, not inline.
 - `KotlinTsApiBuildTask.kt` — collects one `.d.ts` or `.d.mts` from the
   selected generator or link task, normalises CRLF → LF, ensures
-  single trailing newline. `@DisableCachingByDefault` (output is cheap).
+  one trailing newline for nonempty APIs. Empty APIs use zero bytes.
+- `KotlinTsApiDumpTask.kt` — only the TS dump may replace a TS baseline.
+  Keep the atomic replacement shared with the collector to protect linked files.
 - `KotlinTsApiCompareTask.kt` — `@CacheableTask`. Compares via
   `java-diff-utils` unified diff; uses `lines()` (CRLF-safe). Keep the
   baseline path as `@InputFiles` so a missing file reaches the migration hint.
@@ -180,9 +182,7 @@ Running one cell by hand? Take its command from `build.yml`, with ITS OWN wrappe
 `checks/isolated` pass or fail only through their `sweep`: `check` in `dual` fails on a
 klib.api baseline the cell deliberately does not commit, and a plain run of
 `isolated` passes on a violation.
-**Local consumer test**: bump `fluxoBcvJs` in `gradle/libs.versions.toml`,
-`./gradlew :plugin:publishToMavenLocal`, then in the consumer use
-`mavenLocal()` and the snapshot version.
+For local consumer tests use the isolated Maven repository procedure below.
 
 ## JDKs
 CI matrix runs **JDK 21 (Temurin)** on Ubuntu/Windows for `build.yml`.
@@ -293,7 +293,11 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 - **`./gradlew apiCheck --info` prints the link task the plugin chose for each
   target and its candidates** (`ConfigureTsApiTasks.kt` says why it looks them up
   by name): look there first when a `.d.ts` comes out empty or wrong.
-- **Legacy directory sync** — preserve
+- **Legacy JVM dump** — exclude declarations from the Sync source and preserve
+  them at the destination. Exclusion alone lets Sync delete them. Preservation
+  alone lets it overwrite them. Test both with different source and baseline
+  contents and a nested baseline absent from the source.
+- **Legacy JVM check** — preserve
   `mustRunAfter(bcvCheckCleaner/bcvBuild/bcvCheck)` or BCV ≤ 0.14's
   `jvmApiCheck` fails with "Expected a single file …" once a `.d.ts` sits
   in `build/api`. A single-file BCV dump needs no TS producer or deletion.

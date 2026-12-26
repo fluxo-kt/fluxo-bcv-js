@@ -143,8 +143,9 @@ The selected mode decides where `.d.ts` baselines live and which opt-outs apply:
 Switching to embedded mode changes where checks look for baselines. This also
 happens when upgrading to 1.3.0 with both validators active. Review the files
 from `./gradlew apiDump` before retiring old baselines. External BCV versions
-before 0.15 sync the whole dump directory and could delete per-target files,
-so Fluxo refuses embedded mode with a warning when it detects one.
+before 0.15 use directory sync. Fluxo keeps the external layout with a warning
+to avoid moving existing baselines. In the shared directory, only the TypeScript
+dump updates declarations. A focused `jvmApiDump` leaves them alone.
 
 ```kotlin
 // in the `build.gradle.kts` of the target module.

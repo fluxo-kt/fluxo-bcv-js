@@ -24,8 +24,9 @@
   Otherwise a changed API could pass by comparing the file with itself.
 - `apiDump` leaves identical TypeScript baselines untouched. It replaces each
   changed file atomically and fails if the filesystem cannot do so.
-- `jvmApiCheck` and `jvmApiDump` skip TypeScript work when BCV writes a single
-  JVM file. Older BCV versions that sync the whole directory still need it.
+- `jvmApiDump` leaves TypeScript baselines alone even when legacy BCV syncs
+  the shared API directory. It no longer builds JS or Wasm to dump the JVM API.
+- `jvmApiCheck` skips TypeScript cleanup when BCV writes a single JVM file.
 - JS targets whose names contain `wasi` now get TypeScript checks. Wasm targets
   use the backend reported by Kotlin when available.
 
