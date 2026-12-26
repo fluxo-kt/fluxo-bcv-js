@@ -5,6 +5,13 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+### Fixed
+- TypeScript checks and dumps fail when the selected binary produces no declaration
+  file or several. Previously they could reuse stale output or take the first path.
+- A check can read a new baseline written in the same Gradle invocation.
+- JS targets whose names contain `wasi` now get TypeScript checks. Wasm targets
+  use the backend reported by Kotlin when available.
+
 
 ## [1.3.3] - 2026-12-25
 

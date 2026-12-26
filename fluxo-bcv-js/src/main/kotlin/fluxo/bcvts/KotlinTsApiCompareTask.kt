@@ -12,8 +12,8 @@ import com.github.difflib.DiffUtils
 import com.github.difflib.UnifiedDiffUtils
 import org.gradle.api.DefaultTask
 import org.gradle.api.tasks.CacheableTask
-import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
@@ -29,34 +29,15 @@ import java.io.File
 @CacheableTask
 internal open class KotlinTsApiCompareTask : DefaultTask() {
 
-    /*
-     * Nullability and optionality is a workaround for
-     * https://github.com/gradle/gradle/issues/2016
-     *
-     * Unfortunately, there is no way to skip validation apart from setting 'null'
-     */
-    @Optional
-    @InputFile
+    // Track even a missing path. @InputFile would reject it before our migration
+    // hint, and testing existence at configuration misses a dump in this same build.
+    @InputFiles
     @PathSensitive(PathSensitivity.RELATIVE)
-    var projectApiFile: File? = null
+    lateinit var projectApiFile: File
 
     @InputFile
     @PathSensitive(PathSensitivity.RELATIVE)
     lateinit var apiBuildFile: File
-
-    // Used for a diagnostic error message when projectApiDir doesn't exist.
-    @Input
-    @Optional
-    var nonExistingProjectApiFile: String? = null
-
-    fun compareApiDumps(referenceFile: File, buildFile: File) {
-        if (referenceFile.exists()) {
-            projectApiFile = referenceFile
-        } else {
-            nonExistingProjectApiFile = referenceFile.toString()
-        }
-        apiBuildFile = buildFile
-    }
 
     @OutputFile
     @Optional
@@ -65,32 +46,25 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
 
     private val projectPath = project.path
 
-    private val rootDir = project.rootDir
+    private val dumpTaskPath = projectPath.removeSuffix(":") + ":apiDump"
 
     @TaskAction
     fun verify() {
-        val expectedFile = projectApiFile ?: error(
-            "Expected $KTS_API declaration '$nonExistingProjectApiFile' does not exist.\n" +
-                "Please ensure that ':apiDump' was executed " +
-                "in order to get API dump to compare the build against.\n" +
+        val expectedFile = projectApiFile
+        check(expectedFile.isFile) {
+            "Expected $KTS_API declaration '$expectedFile' does not exist.\n" +
+                "Run $dumpTaskPath to generate the baseline.\n" +
                 // Since 1.3.0 a project with both validators active defaults to
                 // embedded mode, which reads baselines from a different place:
                 // this error is where such an upgrade surfaces.
                 "If both the external BCV plugin and KGP abiValidation are active, " +
-                "baselines now live per target in KGP's referenceDumpDir: run apiDump " +
-                "and delete the old .d.ts files, or keep the previous layout with " +
-                "`fluxoBcvTs { preferEmbedded.set(false) }`.",
-        )
+                "check the selected layout. Embedded mode uses per-target directories in " +
+                "KGP's referenceDumpDir. To keep the external layout use " +
+                "`fluxoBcvTs { preferEmbedded.set(false) }`."
+        }
 
         val path = projectPath
         val actualFile = apiBuildFile
-        if (!actualFile.exists()) {
-            error(
-                "File ${actualFile.name} is missing from " +
-                    "${expectedFile.relativeDirPath()}, " +
-                    "please run $path:apiDump task to generate one",
-            )
-        }
 
         val diff = compareFiles(expectedFile, actualFile)
         if (!diff.isNullOrBlank()) {
@@ -99,15 +73,13 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
                     "API check failed for project $path.",
                     diff,
                     "",
-                    " You can run $path:apiDump task to overwrite API declarations",
+                    "Run $dumpTaskPath to accept intentional changes.",
                 ).joinToString("\n"),
             )
         } else if (logger.isDebugEnabled) {
             logger.debug(" >> {} API check passed for project {}", actualFile.name, path)
         }
     }
-
-    private fun File.relativeDirPath(): String = toRelativeString(rootDir) + File.separator
 
     private fun compareFiles(checkFile: File, builtFile: File): String? {
         val checkText = checkFile.readText()

@@ -46,12 +46,15 @@ internal val Project.kotlinExtensionCompat: KotlinProjectExtension
  * declarations for wasmWasi.
  */
 internal val KotlinTarget.isTsCompat: Boolean
-    get() = !isWasmWasi &&
-        (platformType == KotlinPlatformType.js || platformType == KotlinPlatformType.wasm)
+    get() = platformType == KotlinPlatformType.js ||
+        (platformType == KotlinPlatformType.wasm && !isWasmWasi)
 
 private val KotlinTarget.isWasmWasi: Boolean
-    get() = name.contains("WASI", ignoreCase = true) ||
-        safe { (this as? KotlinJsIrTarget)?.wasmTargetType == KotlinWasmTargetType.WASI } == true
+    // A user-chosen name can contain "wasi" on either backend. Only fall back to
+    // the naming convention when this KGP cannot tell us the Wasm backend.
+    get() = safe {
+        (this as? KotlinJsIrTarget)?.wasmTargetType?.let { it == KotlinWasmTargetType.WASI }
+    } ?: name.contains("WASI", ignoreCase = true)
 
 /**
  * Switches `.d.ts` output on. `false` for a target of the legacy (pre-IR) JS compiler

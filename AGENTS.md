@@ -133,13 +133,12 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   lazy (currently uses `afterEvaluate`).
 - `CompatibilityUtils.kt` — reflective compat shims for KGP/BCV API drift.
   All access wrapped in `safe { }`. Add new shims here, not inline.
-- `KotlinTsApiBuildTask.kt` — collects emitted `.d.ts` from
-  `KotlinJsIrLink.destinationDirectory`, normalises CRLF → LF, ensures
+- `KotlinTsApiBuildTask.kt` — collects one `.d.ts` or `.d.mts` from the
+  selected generator or link task, normalises CRLF → LF, ensures
   single trailing newline. `@DisableCachingByDefault` (output is cheap).
 - `KotlinTsApiCompareTask.kt` — `@CacheableTask`. Compares via
-  `java-diff-utils` unified diff; uses `lines()` (CRLF-safe). The nullable
-  `projectApiFile` + `nonExistingProjectApiFile` pair is a documented
-  workaround for gradle/gradle#2016.
+  `java-diff-utils` unified diff; uses `lines()` (CRLF-safe). Keep the
+  baseline path as `@InputFiles` so a missing file reaches the migration hint.
 - `GradleUtils.kt` — `maybeRegister()`, `task<T>()`. Use these.
 - `ValidateKotlinVersion.kt`, `FluxoBcvTsState.kt`, `DirConfig.kt`,
   `TargetConfig.kt` — small/structural; purpose evident from filename.
@@ -269,6 +268,11 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 **fluxo-kmp-conf hard-codes this plugin's version for its own users** (`fluxo-bcv-js` in its catalog): they get a release of this plugin only through a fluxo-kmp-conf release made after it, so when both are due, this one goes first and fluxo-kmp-conf raises its pin.
 
 ## Surprises & gotchas (read before debugging)
+- **Test the collector with a matching previous output and the check with no baseline.**
+  Logging a collection error and returning lets Gradle reuse stale output.
+  Checking existence during configuration misses a baseline created by a dump
+  in the same invocation. Keep both cases in `checks/dual/sweep`, along with
+  a JS target containing `wasi` in its name. Only Wasm targets need a WASI check.
 - **Gradle path is `:plugin`, not `:fluxo-bcv-js`** (the dir name).
   Subproject was renamed in 1.0.0; `jitpack.yml` and the README JitPack
   snippet were updated in 1.1.0. Watch for new artefacts (Dependabot

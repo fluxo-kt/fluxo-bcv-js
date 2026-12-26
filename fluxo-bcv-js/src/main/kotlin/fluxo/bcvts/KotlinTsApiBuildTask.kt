@@ -14,7 +14,7 @@ import org.gradle.work.DisableCachingByDefault
 import org.gradle.work.NormalizeLineEndings
 
 /**
- * Not a `Copy` task: it picks one declaration file and normalises its line endings and
+ * Require one declaration file per selected binary and normalise its line endings and
  * trailing blank lines, so the same API gives the same baseline on every OS and Kotlin.
  *
  * @see kotlinx.validation.KotlinApiBuildTask
@@ -39,45 +39,35 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
     abstract val outputFile: RegularFileProperty
 
     init {
-        // No 'group' to hide it from ./gradlew tasks.
-        description =
-            "Collects built Kotlin TS definitions as API for 'js'" +
-            " compilations of ${project.path}. " +
-            "Complementary task and shouldn't be called manually"
+        description = "Collects generated TypeScript declarations for ${project.path}"
     }
 
     @TaskAction
     fun generate() {
         val files = generatedDefinitions.files
-        if (files.isEmpty()) {
+        // Returning normally leaves a previous output available to both check and dump.
+        check(files.isNotEmpty()) {
             val code = when {
-                hasGenerateTypeScriptDefinitions -> ""
-                else -> "and `generateTypeScriptDefinitions()`"
+                hasGenerateTypeScriptDefinitions -> " and `generateTypeScriptDefinitions()`"
+                else -> ""
             }
 
             @Suppress("MaxLineLength")
-            val message = "No generated Kotlin TS definitions found for $path! " +
+            "No generated Kotlin TS definitions found for $path! " +
                 "$KTS_API verification is not possible. \n" +
                 "Please, enable TS definitions with `binaries.library()` or " +
                 "`binaries.executable()`$code. \n" +
                 "More instructions at " +
                 "https://kotlinlang.org/docs/whatsnew1820.html#opt-in-for-generation-of-typescript-definition-files"
-            logger.error(message)
-            return
         }
-        // Sorted: a FileCollection's order follows the filesystem, so `first()` alone
-        // could dump different files on different machines.
-        val sorted = files.sortedBy { it.path }
-        if (sorted.size > 1) {
-            logger.error(
-                "Ambiguous generated TS definitions for $path" +
-                    ", taking the first by path:" +
-                    " \n  ${sorted.joinToString("\n  ")}",
-            )
+        // A path order cannot tell which declaration belongs to the published binary.
+        check(files.size == 1) {
+            "Ambiguous generated TS definitions for $path. Expected one declaration file:" +
+                "\n  ${files.sortedBy { it.path }.joinToString("\n  ")}"
         }
 
         // `\n` line endings, no trailing whitespace, exactly one final new line.
-        val lines = sorted.first().readLines().map { it.trimEnd() }.dropLastWhile { it.isEmpty() }
+        val lines = files.single().readLines().map { it.trimEnd() }.dropLastWhile { it.isEmpty() }
         val outputFile = outputFile.get().asFile
         outputFile.writeText((lines + "").joinToString("\n"))
         logger.debug(" >> Saved API file: {}", outputFile)

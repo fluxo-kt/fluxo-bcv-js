@@ -27,12 +27,19 @@ plugins {
 // getter throws. `-PexternalOnly` leaves the block out, so the sweep can prove a
 // project without it is not mistaken for embedded (which would move its baselines).
 val abiEnabledFlag = hasProperty("abiEnabledFlag")
+val freshBaselines = providers.gradleProperty("freshBaselines").orNull?.let { file(it) }
+val jsTarget = if (hasProperty("customTarget")) "wasInJs" else "js"
 
 @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
 kotlin {
     if (!hasProperty("externalOnly")) {
         @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
         abiValidation {
+            if (freshBaselines != null) {
+                // This script also compiles on 2.3, before the top-level getter existed.
+                val dir = javaClass.getMethod("getReferenceDumpDir").invoke(this)
+                (dir as DirectoryProperty).set(freshBaselines)
+            }
             if (abiEnabledFlag) {
                 @Suppress("DEPRECATION_ERROR")
                 enabled.set(true)
@@ -41,7 +48,7 @@ kotlin {
     }
 
     jvm()
-    js {
+    js(jsTarget) {
         nodejs()
         browser()
         binaries.executable()
@@ -64,6 +71,7 @@ apiValidation {
 }
 
 fluxoBcvTs {
+    if (project.hasProperty("wireAbi")) wireToKgpAbi.set(true)
     when (project.findProperty("preferEmbedded")?.toString()) {
         "true" -> preferEmbedded.set(true)
         "false" -> preferEmbedded.set(false)
@@ -72,9 +80,25 @@ fluxoBcvTs {
     }
 }
 
+// Keep the real producers and change only what reaches the two collectors. A stale
+// JS dump or a matching first Wasm file can otherwise make a broken build pass.
+if (hasProperty("brokenDefinitions")) {
+    afterEvaluate {
+        tasks.named("tsApiBuild") {
+            (property("generatedDefinitions") as ConfigurableFileCollection).setFrom(emptyList<File>())
+        }
+        tasks.named("wasmTsApiBuild") {
+            (property("generatedDefinitions") as ConfigurableFileCollection)
+                .from("api/wasmTs/check-dual.wasmJs.d.ts")
+        }
+    }
+}
+
 // A green `check` must mean the `.d.ts` baselines were compared: name the plugin's
 // tasks explicitly so a silently skipped target fails task-graph resolution
 // ("Task with path '…' not found") instead of passing on nothing.
-tasks.named("check") { dependsOn("tsApiCheck", "wasmTsApiCheck") }
+tasks.named("check") {
+    dependsOn(if (jsTarget == "js") "tsApiCheck" else "wasInTsApiCheck", "wasmTsApiCheck")
+}
 
 apply(from = "../no-npm.gradle.kts")

@@ -13,25 +13,18 @@
 A tiny Gradle plugin that adds TypeScript (JS) API support to the
 KotlinX [Binary Compatibility Validator][bcv] (BCV).
 
-Can be used with any Gradle module with **Kotlin/JS** or **Kotlin/WASM** target.
-Either [Kotlin Multiplatform][KMM] or [Kotlin/JS][KJS].
+Use it with **Kotlin/JS IR** or **Kotlin/Wasm-JS** in [Kotlin Multiplatform][KMM]
+or with the standalone [Kotlin/JS][KJS] plugin. WASI emits no TypeScript declarations.
 
-Doesn't conflict with the KLIB API dumps.
+It runs alongside KLIB validation using the same BCV tasks.
 
-Integrates with the default BCV pipeline, providing more features for the same Gradle tasks.
+Run `apiDump` to create the TypeScript baselines and commit them. Run `apiCheck`
+or `check` in CI. Review the diff before running `apiDump` again.
 
-As [mentioned](https://github.com/Kotlin/binary-compatibility-validator/issues/42#issuecomment-1435031047)
-in the Kotlin/binary-compatibility-validator#42, the Kotlin team is not yet ready to accept
-a contribution for JS/TS support, or even to do due diligence
-and see if this is a reasonable addition for the future.
-
-The tool allows dumping TypeScript definitions of a JS or WASM part
-of a Kotlin multiplatform library that's public in the sense
-of npm package visibility.
-And ensures that the public definitions haven't been changed in a way
-that makes this change binary incompatible.
-
-This plugin will be supported until the official Kotlin/JS support is added to [BCV][bcv].
+The check compares the compiler's generated declarations with the committed text.
+Even compatible additions or reordered members can produce a diff. A match does
+not prove runtime compatibility or check the contents of a repackaged npm archive.
+The plugin fills this gap until Kotlin's validator covers generated TypeScript declarations.
 
 Initially [was made][fluxo-bcv-commit] for the [Fluxo][fluxo] state management framework,
 but then published for general use.
@@ -157,11 +150,10 @@ kotlin {
   // … other targets …
 }
 
-// Optional — only needed when BOTH external BCV and embedded
-// `abiValidation` are applied simultaneously, e.g. during migration.
+// Optional. The regular check task already includes TypeScript validation.
 fluxoBcvTs {
-  preferEmbedded.set(false) // keep external mode (the default picks embedded)
-  // wireToKgpAbi.set(true)   // also run `:apiCheck` when `:checkKotlinAbi` runs (default: false)
+  // wireToKgpAbi.set(true)   // run all of apiCheck, including active BCV checks, from checkKotlinAbi
+  // preferEmbedded.set(false) // only when both validators are present, to keep BCV's layout
 }
 ```
 

@@ -60,6 +60,21 @@ assert_mode "" embedded auto api/ts api/wasmTs
 assert_mode "-PpreferEmbedded=true" embedded true api/ts api/wasmTs
 assert_mode "-PpreferEmbedded=false" external false api api
 
+# The previous runs left matching outputs. A logged error alone lets Gradle reuse them.
+if gradle tsApiCheck wasmTsApiCheck --continue -PbrokenDefinitions; then
+  fail "checks passed with missing and ambiguous declarations"
+fi
+has "No generated Kotlin TS definitions found for :tsApiBuild" || fail "missing JS input accepted"
+has "Ambiguous generated TS definitions for :wasmTsApiBuild" || fail "multiple Wasm inputs accepted"
+has ":tsApiBuild FAILED" && has ":wasmTsApiBuild FAILED" || fail "both collectors must fail"
+
+gradle checkKotlinAbi --dry-run || fail "KGP graph failed"
+if has ":tsApiCheck " || has ":wasmTsApiCheck "; then fail "KGP runs TS checks without opt-in"; fi
+gradle checkKotlinAbi --dry-run -PwireAbi || fail "opt-in KGP graph failed"
+has ":tsApiCheck " && has ":wasmTsApiCheck " || fail "KGP opt-in missed a TS check"
+has ":apiCheck " && has ":jvmApiCheck " || fail "KGP opt-in bypassed the BCV umbrella"
+echo "ok: invalid inputs fail and KGP wiring follows the opt-in"
+
 # Drift must fail both checks, rendering a diff: one line planted in the `.d.ts`
 # baseline the default (AUTO = embedded) mode reads and in BCV's JVM dump. That
 # runs java-diff-utils in the plugin and in BCV, which share one resolved
@@ -77,7 +92,17 @@ has "SWEEP_TS_DRIFT" || fail "the .d.ts check did not report the planted line"
 has "SweepJvmDrift" || fail "BCV's check did not report the planted line"
 cp "$BACKUP/ts" "$TS_BASELINE"
 cp "$BACKUP/jvm" "$JVM_BASELINE"
+trap 'rm -rf "$BACKUP"' EXIT
 echo "ok: drifted .d.ts and JVM baselines both fail apiCheck with a diff"
+
+# A JS name containing 'wasi' must still have tasks. Read a new baseline in the
+# same invocation that writes it, then prove a missing baseline fails on its own.
+fresh="-PfreshBaselines=$(cd "$BACKUP" && { pwd -W 2>/dev/null || pwd; })"
+gradle wasInTsApiDump wasInTsApiCheck -PcustomTarget "$fresh" || fail "first dump and check failed"
+test -s "$BACKUP/wasInTs/check-dual.wasInJs.d.ts" || fail "custom JS baseline missing"
+if gradle tsApiCheck "$fresh"; then fail "check passed without a baseline"; fi
+has "check-dual.js.d.ts' does not exist" || fail "missing baseline diagnostic lost"
+echo "ok: custom JS target and first baseline"
 
 # BCV 0.14, the last whose apiDump syncs the whole dump dir: embedded mode must be
 # refused for both AUTO and preferEmbedded=true (configuration only; this BCV

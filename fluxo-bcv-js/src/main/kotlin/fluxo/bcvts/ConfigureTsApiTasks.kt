@@ -280,9 +280,8 @@ private fun configureKotlinCompilation(
         isEnabled = apiCheckEnabled(this.project.name, state.bcv)
         group = OTHER_GROUP
 
-        // One source, never both: the build task dumps the first file when several match
-        // (reporting the ambiguity), so the generation task replaces the link output on KGP
-        // 2.5+, where the library link writes no declarations, instead of joining it.
+        // One producer per binary. Combining both can yield two declarations, and
+        // the library link alone writes none on KGP 2.5+.
         // `files(dtsTask)` is that task's only output folder. The explicit `dependsOn` is
         // required: the filtered tree alone did not order the build after it (KGP 2.5.0-RC2).
         val source = dtsTask?.let { project.files(it) }
@@ -327,10 +326,8 @@ private fun Project.configureCheckTasks(
         description = "Checks signatures of public TypeScript API against the " +
             "golden value in API folder for :${project.name}"
         dependsOn(apiBuildTask)
-        compareApiDumps(
-            referenceFile = referenceFile.get().asFile,
-            buildFile = buildFile.get().asFile,
-        )
+        projectApiFile = referenceFile.get().asFile
+        apiBuildFile = buildFile.get().asFile
     }
 
     val apiDump = task<KotlinTsApiDumpTask>(apiDumpTaskName) {
