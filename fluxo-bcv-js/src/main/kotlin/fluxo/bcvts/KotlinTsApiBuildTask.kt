@@ -17,6 +17,7 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import org.gradle.work.NormalizeLineEndings
 import java.io.File
+import java.nio.charset.CharacterCodingException
 import java.nio.file.Files
 
 // Kotlin 2.5.0 leaves the previous declaration behind when the last export goes
@@ -79,7 +80,8 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
         // KGP's dedicated generator leaves an empty directory for a Kotlin module
         // with no JS exports. Writing zero bytes makes the last removal reviewable.
         if (files.isEmpty() && generatedDefinitions.files.singleOrNull()?.isDirectory == true) {
-            outputFile.get().asFile.writeText("")
+            // The staged file starts empty. Never truncate a linked output in place.
+            outputFile.get().asFile.replaceDeclaration { }
             return
         }
         // Returning normally leaves a previous output available to both check and dump.
@@ -104,11 +106,21 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
         }
 
         val outputFile = outputFile.get().asFile
-        files.single().useLines { lines ->
-            // Batch short writes before UTF-8 encoding to avoid per-line encoder allocations.
-            outputFile.bufferedWriter().use { writeDeclarations(lines, it) }
-        }
+        val source = files.single()
+        outputFile.replaceDeclaration { source.normalizeInto(it) }
         logger.debug(" >> Saved API file: {}", outputFile)
+    }
+
+    private fun File.normalizeInto(staged: File) {
+        try {
+            // The NIO reader reports malformed UTF-8. File.useLines replaces bad bytes
+            // with U+FFFD, which would let apiDump commit a different declaration.
+            Files.newBufferedReader(toPath()).useLines { lines ->
+                staged.bufferedWriter().use { writeDeclarations(lines, it) }
+            }
+        } catch (failure: CharacterCodingException) {
+            throw IllegalStateException("Invalid UTF-8 in $this. Regenerate this file.", failure)
+        }
     }
 
     private fun writeDeclarations(lines: Sequence<String>, output: Appendable) {

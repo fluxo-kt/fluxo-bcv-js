@@ -20,6 +20,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import java.io.File
+import java.nio.charset.CharacterCodingException
 
 /**
  * A custom version of [kotlinx.validation.KotlinApiCompareTask].
@@ -74,8 +75,8 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
 
     private fun verifyLines(expected: ByteArray, actual: ByteArray) {
         // A checkout can change LF to CRLF. lines() preserves a missing final newline.
-        val checkLines = expected.toString(Charsets.UTF_8).lines()
-        val builtLines = actual.toString(Charsets.UTF_8).lines()
+        val checkLines = projectApiFile.declarationLines(expected)
+        val builtLines = apiBuildFile.declarationLines(actual)
         // The formatter explains drift. It cannot decide whether the check passes.
         check(checkLines == builtLines) {
             listOf(
@@ -85,6 +86,13 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
                 "Run $dumpTaskPath to accept intentional changes.",
             ).joinToString("\n")
         }
+    }
+
+    // Forgiving decoding can turn different bytes into identical replacement characters.
+    private fun File.declarationLines(bytes: ByteArray): List<String> = try {
+        bytes.decodeToString(throwOnInvalidSequence = true).lines()
+    } catch (failure: CharacterCodingException) {
+        throw IllegalStateException("Invalid UTF-8 in $this. Restore a valid declaration.", failure)
     }
 
     private fun unifiedDiff(checkLines: List<String>, builtLines: List<String>): String {
