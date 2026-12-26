@@ -6,13 +6,6 @@
 Keep one validator and one baseline location per module. Preserve existing
 baselines and the Java DSL. Publication and downstream adoption are separate decisions.
 
-## Local checks
-
-- Share one fresh publication among independent consumers. Keep source builds
-  serialized where outputs overlap. Preserve each failure assertion, cache replay
-  and direct baseline refresh. Edits: `checks/{dual,isolated}/sweep`,
-  `checks/dual/*.gradle.kts`, `checks/publish`, `checks/all.ts`, `.github/workflows/build.yml`.
-
 ## Release dependencies
 
 - Release this plugin before updating the pin in fluxo-kmp-conf. Its users

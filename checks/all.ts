@@ -50,8 +50,9 @@ async function check({ lane, dir, run }: Lane, started = performance.now()) {
   const seconds = (performance.now() - started) / 1000
   // Judge elapsed time after exit so a slow failure keeps its original diagnostic.
   if (!passed) console.error(output)
-  if (!passed || seconds > 300) failed.push(lane)
-  const result = !passed ? 'FAIL' : seconds > 300 ? 'OVER 5 min' : seconds > 240 ? 'WARN' : 'ok'
+  const overBudget = seconds > 300
+  if (!passed || overBudget) failed.push(lane)
+  const result = !passed ? 'FAIL' : overBudget ? 'OVER 5 min' : seconds > 240 ? 'WARN' : 'ok'
   console.log(`${result} ${lane} (${seconds.toFixed(2)} s)`)
 }
 
