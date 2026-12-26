@@ -14,6 +14,7 @@
 # Used by CI (build.yml), so CI and local runs share the same assertions.
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ ${1:-} != --published ]]; then ../publish; fi
 
 # Default to uncached configuration except for the explicit replay below.
 # The lifecycle line is printed at
@@ -24,7 +25,7 @@ cd "$(dirname "$0")"
 cacheMode=--no-configuration-cache
 gradle() {
   local status=0
-  OUT=$(./gradlew "$@" "$cacheMode" 2>&1 | tr -d '\r') || status=$?
+  OUT=$(./gradlew -PpublishedPlugin "$@" "$cacheMode" 2>&1 | tr -d '\r') || status=$?
   return $status
 }
 

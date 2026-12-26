@@ -3,7 +3,7 @@
 plugins {
     kotlin("multiplatform") version libs.versions.kotlin apply false
     id("org.jetbrains.kotlinx.binary-compatibility-validator") version libs.versions.bcvLatest
-    id("io.github.fluxo-kt.binary-compatibility-validator-js") apply false
+    id("io.github.fluxo-kt.binary-compatibility-validator-js") version libs.versions.fluxoBcvJs apply false
 }
 
 if (hasProperty("bcvVersion")) {

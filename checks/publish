@@ -1,0 +1,4 @@
+#!/bin/sh
+# Always publish from the root wrapper, including for the Gradle 7.6 consumer.
+cd "$(dirname "$0")/.." || exit 1
+exec ./gradlew :plugin:publishAllPublicationsToChecksRepository --stacktrace

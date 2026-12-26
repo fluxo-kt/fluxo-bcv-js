@@ -7,11 +7,13 @@
 // whole range, so any change to its code needs this. The lanes come from build.yml: a copy
 // kept here or in a guide would miss the next lane added there.
 //
-// One lane at a time: most of them include the root build, and two Gradle runs would write
-// the same build folders. A red lane does not stop the rest, so one run shows every failure.
-const root = `${import.meta.dir}/..`
+// Composite builds share plugin outputs. Published consumers only read the
+// repository, so they can run alongside each other and the composite builds.
+import { resolve } from 'node:path'
 
-type Lane = { lane: string; dir: string; run: string }
+const root = resolve(import.meta.dir, '..')
+
+type Lane = { lane: string; dir: string; prepare?: string; run: string }
 const workflow = Bun.YAML.parse(await Bun.file(`${root}/.github/workflows/build.yml`).text()) as {
   jobs: { 'lanes-ubuntu': { strategy: { matrix: { include: Lane[] } } } }
 }
@@ -25,15 +27,15 @@ if (unknown.length > 0) {
 }
 
 const failed: string[] = []
-for (const { lane, dir, run } of lanes.filter((l) => asked.length === 0 || asked.includes(l.lane))) {
+const selected = lanes.filter((l) => asked.length === 0 || asked.includes(l.lane))
+async function check({ lane, dir, run }: Lane, started = performance.now()) {
   console.log(`Running ${lane} in ${dir}`)
-  const started = performance.now()
   const env = { ...process.env }
   if (run.includes('$JDK17')) {
     const jdk17 = Bun.spawnSync([`${root}/checks/jdk17`], { stderr: 'inherit' })
     if (!jdk17.success) {
       failed.push(lane)
-      continue
+      return
     }
     env.JDK17 = jdk17.stdout.toString().trim()
   }
@@ -52,6 +54,26 @@ for (const { lane, dir, run } of lanes.filter((l) => asked.length === 0 || asked
   const result = !passed ? 'FAIL' : seconds > 300 ? 'OVER 5 min' : seconds > 240 ? 'WARN' : 'ok'
   console.log(`${result} ${lane} (${seconds.toFixed(2)} s)`)
 }
+
+// A failed publish invalidates all its consumers, even if an old jar exists.
+const consumers = selected.filter(l => l.prepare)
+const published = consumers[0]
+const started = performance.now()
+const independent: Promise<void>[] = []
+if (published?.prepare) {
+  const command = resolve(root, published.dir, published.prepare)
+  if (consumers.some(l => !l.prepare || resolve(root, l.dir, l.prepare) !== command)) {
+    throw new Error('Consumer setup differs. Only share the same publication command.')
+  }
+  const publish = Bun.spawn([command], { stdout: 'inherit' })
+  if (await publish.exited === 0) {
+    for (const lane of consumers) independent.push(check(lane, started))
+  } else {
+    failed.push(...consumers.map(l => l.lane))
+  }
+}
+for (const lane of selected) if (!lane.prepare) await check(lane)
+await Promise.all(independent)
 
 if (failed.length > 0) {
   console.error(`Failed lanes: ${failed.join(', ')}. Rerun only them: bun checks/all.ts ${failed.join(' ')}`)

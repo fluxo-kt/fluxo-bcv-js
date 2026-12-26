@@ -17,7 +17,7 @@
 plugins {
     kotlin("multiplatform") version libs.versions.kotlin
     id("org.jetbrains.kotlinx.binary-compatibility-validator") version libs.versions.bcvLatest
-    id("io.github.fluxo-kt.binary-compatibility-validator-js")
+    id("io.github.fluxo-kt.binary-compatibility-validator-js") version libs.versions.fluxoBcvJs
 }
 
 // On Kotlin 2.4+ an empty `abiValidation { }` block switches validation on

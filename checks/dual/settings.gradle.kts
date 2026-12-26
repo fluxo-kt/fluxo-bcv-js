@@ -3,7 +3,18 @@ pluginManagement {
         gradlePluginPortal()
         if (providers.gradleProperty("androidKmp").isPresent) google()
     }
-    includeBuild("../../")
+    // The sweep pays for one publication. A missing marker must never fall
+    // through to the Portal's release. Direct baseline refreshes use source.
+    if (providers.gradleProperty("publishedPlugin").isPresent) {
+        repositories.exclusiveContent {
+            forRepository {
+                maven { url = uri("../../fluxo-bcv-js/build/checks-repo") }
+            }
+            filter { includeGroupByRegex("io\\.github\\.fluxo-kt.*") }
+        }
+    } else {
+        includeBuild("../../")
+    }
     // `sweep` swaps in versions no other cell runs: an old BCV (`-PbcvVersion`)
     // and an older Kotlin (`-PkotlinVersion`), for configuration-only checks.
     val versionOverrides = mapOf(

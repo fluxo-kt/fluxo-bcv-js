@@ -156,7 +156,7 @@ jobs:
     strategy: &lanes
       fail-fast: false
       matrix:
-        # `bun checks/all.ts` runs this list locally, reading `lane`, `dir` and `run` of
+        # `bun checks/all.ts` runs this list locally, reading `lane`, `dir`, `prepare` and `run` of
         # `jobs.lanes-ubuntu` from this file: rename any of them there too.
         include:
           # Root: the plugin itself (build, Detekt, Lint, own API dump,
@@ -202,17 +202,18 @@ jobs:
           # so the `/`-separated layout it asserts is checked on Windows too.
           - lane: dual
             dir: checks/dual
-            run: ./sweep
+            prepare: &publish ../publish
+            run: ./sweep --published
           # Floor: Gradle 7.6 cannot build the plugin (KGP 2.x, plugin-publish
           # 2.x), so root Gradle publishes it to fluxo-bcv-js/build/checks-repo
           # and the cell resolves the published plugin, on JDK 17 (Gradle 7.6
           # runs on Java <= 19). Then checks/isolated, here because it needs the same published plugin.
           - lane: js-only
             dir: checks/js-only
+            prepare: *publish
             run: >-
-              ../../gradlew -p ../.. :plugin:publishAllPublicationsToChecksRepository --stacktrace &&
               JAVA_HOME="$JDK17" ./gradlew check --continue --stacktrace &&
-              ../isolated/sweep
+              ../isolated/sweep --published
     steps: &lane-steps
       - *harden
       - *checkout
@@ -261,7 +262,9 @@ jobs:
         shell: bash
         env:
           JDK17: ${{ steps.jdk17.outputs.path }}
-        run: ${{ matrix.run }}
+        run: |
+          ${{ matrix.prepare }}
+          ${{ matrix.run }}
 
       - name: Upload sarif report (Detekt)
         if: always() && matrix.lane == 'root'

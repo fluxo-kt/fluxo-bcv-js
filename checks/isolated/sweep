@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # The cell resolves the published plugin, so publish first or it tests a stale jar.
-../../gradlew -p ../.. :plugin:publishAllPublicationsToChecksRepository
+if [[ ${1:-} != --published ]]; then ../publish; fi
 
 # `--dry-run`: violations happen while configuring; running tasks would only add npm work.
 configure() {
