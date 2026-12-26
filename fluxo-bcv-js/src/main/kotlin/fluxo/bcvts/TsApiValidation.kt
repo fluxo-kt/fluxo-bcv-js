@@ -41,11 +41,7 @@ internal object TsApiValidation {
             .create(EXTENSION_NAME, FluxoBcvTsExtension::class.java)
         // `preferEmbedded` deliberately has no convention: a null/unset
         // value is the AUTO sentinel (see `resolveTrigger`), which the
-        // lifecycle line reports as `auto`. `wireToKgpAbi` defaults to false
-        // — current call sites use `.orNull == true` which already
-        // null-handles, but the convention forward-protects any future
-        // `.get()` reader from `MissingValueException` and makes the
-        // documented default observable in IDE auto-complete.
+        // lifecycle line reports as `auto`.
         ext.wireToKgpAbi.convention(false)
 
         // The plugin still needs Kotlin (KMP or legacy KJS) for target
@@ -58,15 +54,15 @@ internal object TsApiValidation {
         target.plugins.withId(PLUGIN_ID_KMP, action)
         target.plugins.withId(PLUGIN_ID_KJS, action)
 
-        // Without Kotlin the trigger below never fires, so say why nothing happens.
         target.afterEvaluate {
+            val isRoot = path == ":"
+            if (isRoot) shareLegacyBcvSettings()
+
+            // Without Kotlin the trigger never fires, so say why nothing happens. A root with
+            // BCV alone is fine: this plugin is there only to share BCV's settings.
             val plugins = plugins
-            if (!plugins.hasPlugin(PLUGIN_ID_KMP) && !plugins.hasPlugin(PLUGIN_ID_KJS)) {
-                // A BCV-only root can supply legacy settings to Kotlin modules.
-                if (path == ":" && plugins.hasPlugin(PLUGIN_ID_BCV)) {
-                    externalBcvCompat()
-                    return@afterEvaluate
-                }
+            val hasKotlin = plugins.hasPlugin(PLUGIN_ID_KMP) || plugins.hasPlugin(PLUGIN_ID_KJS)
+            if (!hasKotlin && !(isRoot && plugins.hasPlugin(PLUGIN_ID_BCV))) {
                 val message = "Neither Kotlin Multiplatform nor Kotlin/JS plugin " +
                     "is applied to the :$name project. \n" +
                     "There is no $KTS_API to provide stability for." +

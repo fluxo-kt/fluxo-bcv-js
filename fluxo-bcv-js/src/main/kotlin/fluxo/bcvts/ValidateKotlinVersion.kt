@@ -9,18 +9,12 @@ import org.jetbrains.kotlin.gradle.plugin.getKotlinPluginVersion
 // Do NOT redeclare here; that would shadow the generated source-of-truth.
 
 internal fun Project.validateKotlinVersion(): Boolean {
-    val kotlinVersionStr = safe { getKotlinPluginVersion() }
-    val kotlinVersionIsOk = kotlinVersionStr?.let { v ->
-        safe { isKotlinVersionSupported(v) }
-    } ?: false
-    if (kotlinVersionIsOk) {
+    val version = safe { getKotlinPluginVersion() }
+    if (version != null && safe { isKotlinVersionSupported(version) } == true) {
         return true
     }
 
-    val versionText = when {
-        kotlinVersionStr.isNullOrBlank() -> ""
-        else -> ", your version is '$kotlinVersionStr'"
-    }
+    val versionText = version?.let { ", your version is '$it'" }.orEmpty()
 
     @Suppress("MaxLineLength")
     val message = "You need at least Kotlin $KOTLIN_MIN_VERSION " +

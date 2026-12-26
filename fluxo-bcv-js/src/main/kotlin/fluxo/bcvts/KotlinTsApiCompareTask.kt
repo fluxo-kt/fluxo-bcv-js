@@ -4,8 +4,6 @@
  * That code is under the Apache License 2.0, see NOTICE.
  */
 
-@file:Suppress("KotlinConstantConditions")
-
 package fluxo.bcvts
 
 import com.github.difflib.DiffUtils
@@ -40,6 +38,7 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
     @PathSensitive(PathSensitivity.RELATIVE)
     lateinit var apiBuildFile: File
 
+    // Gradle reruns a task without declared outputs every time and never caches it.
     @OutputFile
     @Optional
     @Suppress("unused")
@@ -64,19 +63,9 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
                 "`fluxoBcvTs { preferEmbedded.set(false) }`."
         }
 
-        val actualFile = apiBuildFile
-        val expected = expectedFile.readBytes()
-        val actual = actualFile.readBytes()
-        if (!expected.contentEquals(actual)) verifyLines(expected, actual)
-        if (logger.isDebugEnabled) {
-            logger.debug(" >> {} API check passed for project {}", actualFile.name, projectPath)
-        }
-    }
-
-    private fun verifyLines(expected: ByteArray, actual: ByteArray) {
         // A checkout can change LF to CRLF. lines() preserves a missing final newline.
-        val checkLines = projectApiFile.declarationLines(expected)
-        val builtLines = apiBuildFile.declarationLines(actual)
+        val checkLines = expectedFile.declarationLines()
+        val builtLines = apiBuildFile.declarationLines()
         // The formatter explains drift. It cannot decide whether the check passes.
         check(checkLines == builtLines) {
             listOf(
@@ -86,11 +75,12 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
                 "Run $dumpTaskPath to accept intentional changes.",
             ).joinToString("\n")
         }
+        logger.debug(" >> {} API check passed for project {}", apiBuildFile.name, projectPath)
     }
 
     // Forgiving decoding can turn different bytes into identical replacement characters.
-    private fun File.declarationLines(bytes: ByteArray): List<String> = try {
-        bytes.decodeToString(throwOnInvalidSequence = true).lines()
+    private fun File.declarationLines(): List<String> = try {
+        readBytes().decodeToString(throwOnInvalidSequence = true).lines()
     } catch (failure: CharacterCodingException) {
         throw IllegalStateException("Invalid UTF-8 in $this. Restore a valid declaration.", failure)
     }

@@ -15,9 +15,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
 import org.jetbrains.kotlin.gradle.targets.js.KotlinWasmTargetType
-import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
-import java.lang.reflect.Method
 
 /**
  * A path to a directory containing an API dump.
@@ -68,18 +66,10 @@ internal fun KotlinTarget.enableTypeScriptDefinitionsCompat(): Boolean {
     val target = safe { this as? KotlinJsIrTarget } ?: return false
     // KGP's `generateTypeScriptDefinitions()` is not idempotent: when the build script
     // already called it, a second call throws `DuplicateTaskException` (its validation
-    // task exists). That failure means "already enabled", so it is ignored.
-    safe { generateTypeScriptDefinitionsMethod?.invoke(target) }
+    // task exists). That failure means "already enabled", so it is ignored. Kotlin before
+    // 1.8.20 has no such switch and always emits them, so the missing method is ignored too.
+    safe { target.generateTypeScriptDefinitions() }
     return true
-}
-
-/**
- * `null` before Kotlin 1.8.20, which has no such switch.
- *
- * @see KotlinJsTargetDsl.generateTypeScriptDefinitions
- */
-internal val generateTypeScriptDefinitionsMethod: Method? = safe {
-    KotlinJsTargetDsl::class.java.getMethod("generateTypeScriptDefinitions")
 }
 
 /**
@@ -89,21 +79,19 @@ internal val generateTypeScriptDefinitionsMethod: Method? = safe {
  * @see ApiValidationExtension
  */
 internal fun Project.externalBcvCompat(): ExternalBcv? {
-    val local = safe { extensions.findByType(ApiValidationExtension::class.java) }
-    val bcv = local ?: safe { taskBcvExtensionCompat() }
-    if (bcv != null) {
-        val syncsTree = bcv.javaClass.classLoader.syncsWholeDumpDirCompat()
-        if (local != null && path == ":" && syncsTree) {
-            shareLegacyBcvSettings(bcv)
-        }
-        return ExternalBcv(
-            enabled = !bcv.validationDisabled && name !in bcv.ignoredProjects,
-            dumpDirectory = bcv.apiDumpDirectoryCompat,
-            syncsTree = syncsTree,
-        )
-    }
-    return legacyBcvSettings()
+    val bcv = localBcvExtensionCompat()
+        ?: safe { taskBcvExtensionCompat() }
+        ?: return legacyBcvSettings()
+    return ExternalBcv(
+        enabled = !bcv.validationDisabled && name !in bcv.ignoredProjects,
+        dumpDirectory = bcv.apiDumpDirectoryCompat,
+        syncsTree = bcv.syncsWholeDumpDirCompat(),
+    )
 }
+
+/** `null` also when BCV is not on the classpath at all, as in a KGP-only build. */
+internal fun Project.localBcvExtensionCompat(): ApiValidationExtension? =
+    safe { extensions.findByType(ApiValidationExtension::class.java) }
 
 // Only these facts cross into selection. BCV types are absent in KGP-only builds.
 internal class ExternalBcv(val enabled: Boolean, val dumpDirectory: String, val syncsTree: Boolean)

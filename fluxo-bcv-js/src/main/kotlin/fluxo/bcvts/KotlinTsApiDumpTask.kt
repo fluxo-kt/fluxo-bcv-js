@@ -9,7 +9,6 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import java.io.File
-import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
@@ -37,9 +36,7 @@ internal abstract class KotlinTsApiDumpTask : DefaultTask() {
     fun dump() {
         val target = referenceFile.get().asFile
         val declaration = builtFile.get().asFile.readBytes()
-        if (target.isFile && target.length() == declaration.size.toLong() &&
-            target.readBytes().contentEquals(declaration)
-        ) {
+        if (target.isFile && target.readBytes().contentEquals(declaration)) {
             didWork = false
             return
         }
@@ -51,16 +48,12 @@ internal abstract class KotlinTsApiDumpTask : DefaultTask() {
 
 // Stage beside the destination to keep the rename on one filesystem. Opening
 // the destination directly truncates every hard link before the read finishes.
+// A filesystem without atomic moves fails here and keeps the old file.
 internal inline fun File.replaceDeclaration(write: (File) -> Unit) {
     val staged = File.createTempFile(".fluxo-", ".tmp", parentFile)
     try {
         write(staged)
         Files.move(staged.toPath(), toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
-    } catch (failure: AtomicMoveNotSupportedException) {
-        throw IllegalStateException(
-            "Cannot safely replace $this. Use a filesystem supporting atomic moves.",
-            failure,
-        )
     } finally {
         Files.deleteIfExists(staged.toPath())
     }

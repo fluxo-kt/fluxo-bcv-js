@@ -27,12 +27,14 @@ internal interface LegacyBcvSettings : BuildService<LegacyBcvSettings.Parameters
  * costs a layout switch, a false positive costs user data.
  * @see kotlinx.validation.SyncFile
  */
-internal fun ClassLoader.syncsWholeDumpDirCompat(): Boolean = safe {
-    loadClass("kotlinx.validation.SyncFile")
+internal fun ApiValidationExtension.syncsWholeDumpDirCompat(): Boolean = safe {
+    javaClass.classLoader.loadClass("kotlinx.validation.SyncFile")
     false
 } ?: true
 
-internal fun Project.shareLegacyBcvSettings(bcv: ApiValidationExtension) {
+/** Call on the root project, which Gradle evaluates before the modules that read this. */
+internal fun Project.shareLegacyBcvSettings() {
+    val bcv = localBcvExtensionCompat()?.takeIf { it.syncsWholeDumpDirCompat() } ?: return
     gradle.sharedServices.registerIfAbsent(LEGACY_BCV, LegacyBcvSettings::class.java) {
         parameters.disabled.set(bcv.validationDisabled)
         parameters.ignoredProjects.set(bcv.ignoredProjects)

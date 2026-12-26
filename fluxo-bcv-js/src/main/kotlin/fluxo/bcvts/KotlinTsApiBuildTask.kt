@@ -1,4 +1,4 @@
-@file:Suppress("KDocUnresolvedReference", "KotlinConstantConditions")
+@file:Suppress("KDocUnresolvedReference")
 
 package fluxo.bcvts
 
@@ -27,12 +27,11 @@ import java.nio.file.Files
 internal class ClearPreviousDeclarations(private val buildDir: Provider<Directory>) : Action<Task> {
     override fun execute(task: Task) {
         val directory = task.outputs.files.singleFile
-        val root = buildDir.get().asFile.canonicalFile
-        val expected = directory.name == "typescript-definitions" &&
-            !Files.isSymbolicLink(directory.toPath()) &&
-            directory.canonicalFile.parentFile.startsWith(root)
-        check(expected) {
-            "Unexpected declaration output for ${task.path}: $directory"
+        // Outside the build folder, links followed, a `.d.ts` can be hand-written. The folder
+        // name is KGP's own detail: requiring it would fail every build once KGP renames it.
+        check(directory.canonicalFile.startsWith(buildDir.get().asFile.canonicalFile)) {
+            "Refusing to clear old declarations in $directory: the output of ${task.path} " +
+                "must stay inside the build directory."
         }
         if (directory.exists()) {
             val outputs = checkNotNull(directory.listFiles()) { "Cannot read $directory" }
@@ -86,19 +85,12 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
         }
         // Returning normally leaves a previous output available to both check and dump.
         check(files.isNotEmpty()) {
-            val code = if (generateTypeScriptDefinitionsMethod == null) {
-                ""
-            } else {
-                " and `generateTypeScriptDefinitions()`"
-            }
-
-            @Suppress("MaxLineLength")
             "No generated Kotlin TS definitions found for $path! " +
-                "$KTS_API verification is not possible. \n" +
-                "Please, enable TS definitions with `binaries.library()` or " +
-                "`binaries.executable()`$code. \n" +
-                "More instructions at " +
-                "https://kotlinlang.org/docs/whatsnew1820.html#opt-in-for-generation-of-typescript-definition-files"
+                "$KTS_API verification is not possible.\n" +
+                "Kotlin writes them only for a target that declares `binaries.library()` or " +
+                "`binaries.executable()`: add one of them.\n" +
+                "Already declared? Run with `--info --no-configuration-cache` to see which " +
+                "link task this plugin chose."
         }
         // A path order cannot tell which declaration belongs to the published binary.
         check(files.size == 1 && files.single().isDeclaration()) {
