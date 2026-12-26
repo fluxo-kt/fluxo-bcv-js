@@ -26,10 +26,11 @@ import java.nio.file.Files
 // up-to-date outputs, and modifying the link directory could remove other files.
 internal class ClearPreviousDeclarations(private val buildDir: Provider<Directory>) : Action<Task> {
     override fun execute(task: Task) {
-        val directory = task.outputs.files.singleFile
-        // Outside the build folder, links followed, a `.d.ts` can be hand-written. The folder
-        // name is KGP's own detail: requiring it would fail every build once KGP renames it.
-        check(directory.canonicalFile.startsWith(buildDir.get().asFile.canonicalFile)) {
+        // Canonical, so a link leading out of the build folder is caught and named by its target.
+        val directory = task.outputs.files.singleFile.canonicalFile
+        // Outside the build folder a `.d.ts` can be hand-written. The folder name is KGP's
+        // own detail: requiring it would fail every build once KGP renames it.
+        check(directory.startsWith(buildDir.get().asFile.canonicalFile)) {
             "Refusing to clear old declarations in $directory: the output of ${task.path} " +
                 "must stay inside the build directory."
         }

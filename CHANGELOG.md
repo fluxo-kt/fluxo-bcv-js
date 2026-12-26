@@ -5,6 +5,12 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+### Fixed
+- The error for missing declarations no longer asks for
+  `generateTypeScriptDefinitions()`, which the plugin already calls. It asks for
+  `binaries.library()` or `binaries.executable()`, and says how to see which link
+  task was chosen.
+
 
 ## [1.4.0] - 2026-12-26
 
