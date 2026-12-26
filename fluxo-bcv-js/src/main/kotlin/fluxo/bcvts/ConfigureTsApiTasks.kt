@@ -284,24 +284,8 @@ private fun configureKotlinCompilation(
         }
         (dtsTask ?: linkTask)?.let { dependsOn(it) }
 
-        // Reject collisions at the writer. Waiting until comparison would
-        // let the build overwrite its own evidence, including via a hard link.
-        outputFile.set(
-            buildFile.zip(referenceFile) { generated, baseline ->
-                val output = generated.asFile
-                val reference = baseline.asFile
-                val sameFile = if (output.exists() && reference.exists()) {
-                    Files.isSameFile(output.toPath(), reference.toPath())
-                } else {
-                    output.canonicalFile == reference.canonicalFile
-                }
-                check(!sameFile) {
-                    "Baseline $reference must be separate from the generated API $output. " +
-                        "Move the reference directory outside the build output."
-                }
-                generated
-            },
-        )
+        outputFile.set(buildFile)
+        requireSeparateBaseline(buildFile, referenceFile)
     }
 
     project.configureCheckTasks(
@@ -311,6 +295,29 @@ private fun configureKotlinCompilation(
         state,
         targetConfig,
     )
+}
+
+// A provider transform can freeze file identity in the configuration cache.
+// onlyIf runs before up-to-date checks too. Throw on a collision because
+// skipping the writer would still let the comparison use stale output.
+private fun Task.requireSeparateBaseline(
+    buildFile: Provider<RegularFile>,
+    referenceFile: Provider<RegularFile>,
+) {
+    onlyIf {
+        val output = buildFile.get().asFile
+        val reference = referenceFile.get().asFile
+        val sameFile = if (output.exists() && reference.exists()) {
+            Files.isSameFile(output.toPath(), reference.toPath())
+        } else {
+            output.canonicalFile == reference.canonicalFile
+        }
+        check(!sameFile) {
+            "Baseline $reference must be separate from the generated API $output. " +
+                "Move the reference directory outside the build output."
+        }
+        true
+    }
 }
 
 private fun Project.configureCheckTasks(
@@ -365,6 +372,7 @@ private fun Project.configureCheckTasks(
         // Legacy BCV expects exactly one JVM file at check time.
         val bcvCheckCleaner = tasks.maybeRegister(bcvCheckTaskName + "TsCompatCleaner") {
             group = OTHER_GROUP
+            requireSeparateBaseline(buildFile, referenceFile)
             // Declared, so Gradle forgets its cached state of the file: an
             // undeclared delete let file-system watching still report it present,
             // `apiBuildTask` then ran as UP-TO-DATE and `apiCheck` found no input.
