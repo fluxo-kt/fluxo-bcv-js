@@ -8,6 +8,11 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
+import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
 /**
  * Copies the built `.d.ts` dump over the committed baseline.
@@ -31,7 +36,28 @@ internal abstract class KotlinTsApiDumpTask : DefaultTask() {
     @TaskAction
     fun dump() {
         val target = referenceFile.get().asFile
-        builtFile.get().asFile.copyTo(target, overwrite = true)
+        val declaration = builtFile.get().asFile.readBytes()
+        if (target.isFile && target.length() == declaration.size.toLong() &&
+            target.readBytes().contentEquals(declaration)
+        ) {
+            didWork = false
+            return
+        }
+
+        // Stage beside the baseline so the rename stays on one filesystem.
+        // Overwrite-copy deletes the old file before the new write can fail.
+        val staged = File.createTempFile(".fluxo-", ".tmp", target.parentFile).toPath()
+        try {
+            Files.write(staged, declaration)
+            Files.move(staged, target.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+        } catch (failure: AtomicMoveNotSupportedException) {
+            throw IllegalStateException(
+                "Cannot safely replace $target. Use a filesystem supporting atomic moves.",
+                failure,
+            )
+        } finally {
+            Files.deleteIfExists(staged)
+        }
         logger.debug(" >> Copied API file: {}", target)
     }
 }
