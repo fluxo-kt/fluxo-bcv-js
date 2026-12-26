@@ -144,8 +144,8 @@ assert_legacy_fallback() {
     fail "BCV 0.14 ($1): no warning for the refused embedded mode"
 }
 
-# The `help` rows only configure. They live here because this build finishes well before
-# check_module, whose folder they would lock. The child's script asserts its baseline path.
+# The `help` rows only configure. In check_module's folder they would wait for its lock.
+# The child's script asserts its baseline path in each of them.
 check_children() (
 cd ../root-bcv
 # Only the root applies BCV. A root trigger line proves nothing about its child.
