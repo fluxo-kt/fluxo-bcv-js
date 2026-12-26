@@ -86,9 +86,10 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
         }
         // Returning normally leaves a previous output available to both check and dump.
         check(files.isNotEmpty()) {
-            val code = when {
-                hasGenerateTypeScriptDefinitions -> " and `generateTypeScriptDefinitions()`"
-                else -> ""
+            val code = if (generateTypeScriptDefinitionsMethod == null) {
+                ""
+            } else {
+                " and `generateTypeScriptDefinitions()`"
             }
 
             @Suppress("MaxLineLength")

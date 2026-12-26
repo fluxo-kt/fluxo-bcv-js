@@ -25,13 +25,6 @@ private const val ENABLE_ABI_VALIDATION_HINT =
 
 /** Implementation behind [FluxoBcvTsPlugin]: picks the validator and wires the `.d.ts` tasks. */
 internal object TsApiValidation {
-    // Single-fire latch key. `plugins.withId(...)` may fire once for
-    // each of KMP/KJS (mutually exclusive in practice, but the
-    // contract here is "exactly one trigger registration"), so we
-    // gate via project extras to keep the lifecycle observable
-    // single-shot for `checks/dual`.
-    private const val TRIGGER_FLAG = "fluxo.bcvts.triggerRegistered"
-
     // DSL key for the public extension. Consumers write
     // `fluxoBcvTs { preferEmbedded.set(true) }`. Standard Gradle
     // camelCase convention.
@@ -58,9 +51,10 @@ internal object TsApiValidation {
         // The plugin still needs Kotlin (KMP or legacy KJS) for target
         // discovery. The validator source — external BCV plugin or
         // KGP-embedded abiValidation — is resolved *inside*
-        // `registerTriggerOnce`'s `afterEvaluate`, so either path can fire
-        // the pipeline.
-        val action = Action<Plugin<Any>> { target.registerTriggerOnce() }
+        // `registerTrigger`'s `afterEvaluate`, so either path can fire
+        // the pipeline. Only one listener ever fires: Kotlin refuses to apply
+        // both plugins to one project.
+        val action = Action<Plugin<Any>> { target.registerTrigger() }
         target.plugins.withId(PLUGIN_ID_KMP, action)
         target.plugins.withId(PLUGIN_ID_KJS, action)
 
@@ -84,10 +78,7 @@ internal object TsApiValidation {
         }
     }
 
-    private fun Project.registerTriggerOnce() {
-        val xp = extensions.extraProperties
-        if (xp.has(TRIGGER_FLAG)) return
-        xp.set(TRIGGER_FLAG, true)
+    private fun Project.registerTrigger() {
         // FIXME: Support lazy initialization of the targets and extension.
         afterEvaluate {
             val external = externalBcvCompat()

@@ -17,6 +17,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
 import org.jetbrains.kotlin.gradle.targets.js.KotlinWasmTargetType
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
+import java.lang.reflect.Method
 
 /**
  * A path to a directory containing an API dump.
@@ -68,29 +69,17 @@ internal fun KotlinTarget.enableTypeScriptDefinitionsCompat(): Boolean {
     // KGP's `generateTypeScriptDefinitions()` is not idempotent: when the build script
     // already called it, a second call throws `DuplicateTaskException` (its validation
     // task exists). That failure means "already enabled", so it is ignored.
-    safe { target.generateTypeScriptDefinitionsCaller() }
+    safe { generateTypeScriptDefinitionsMethod?.invoke(target) }
     return true
 }
 
-/** @see KotlinJsTargetDsl.generateTypeScriptDefinitions */
-@Volatile
-internal var hasGenerateTypeScriptDefinitions: Boolean = false
-
-/** @see KotlinJsTargetDsl.generateTypeScriptDefinitions */
-internal val generateTypeScriptDefinitionsCaller: (KotlinJsTargetDsl.() -> Unit) = run {
-    val clazz = KotlinJsTargetDsl::class.java
-    safe<Unit> {
-        // `getMethod` is inheritance-aware (walks supertypes/superinterfaces)
-        // and signature-strict via the implicit no-arg varargs binding —
-        // exact name match, exactly zero parameters. `getDeclaredMethod`
-        // would miss the method when KGP refactors it to a parent
-        // interface; `methods.firstOrNull { startsWith(...) }` would
-        // false-match `*$default` synthetics or future overloads.
-        val method = clazz.getMethod("generateTypeScriptDefinitions")
-        hasGenerateTypeScriptDefinitions = true
-        return@run { method.invoke(this) }
-    }
-    return@run {}
+/**
+ * `null` before Kotlin 1.8.20, which has no such switch.
+ *
+ * @see KotlinJsTargetDsl.generateTypeScriptDefinitions
+ */
+internal val generateTypeScriptDefinitionsMethod: Method? = safe {
+    KotlinJsTargetDsl::class.java.getMethod("generateTypeScriptDefinitions")
 }
 
 /**
@@ -213,16 +202,10 @@ private const val DTS_TASK_CLASS =
 // surface. On any reflection failure we fail closed (not enabled) so a
 // broken shim never spuriously fires the embedded pipeline.
 //
-// Known names KGP has used (or may use) for the extension. Add new
-// keys here when KGP renames — and remove the old one only after the
-// renamed key has shipped in every supported `kotlinLatest`. KGP 2.4.20+
-// registers none of them (only the `kotlin.abiValidation` getter exists).
-private val ABI_EXT_NAMES = arrayOf("abiValidation", "kotlinAbi")
-
-private fun Any.findAbiExt(): Any? {
-    val ea = this as? ExtensionAware ?: return null
-    return ABI_EXT_NAMES.firstNotNullOfOrNull { ea.extensions.findByName(it) }
-}
+// KGP creates it only on the project's `kotlin` extension, never on a target. KGP 2.4.20+
+// does not register it by name at all (only the `kotlin.abiValidation` getter exists).
+private fun Any.findAbiExt(): Any? =
+    (this as? ExtensionAware)?.extensions?.findByName("abiValidation")
 
 /**
  * The baseline directory of KGP-embedded ABI validation
@@ -271,8 +254,8 @@ private const val CHECK_KOTLIN_ABI_TASK = "checkKotlinAbi"
 private const val UPDATE_KOTLIN_ABI_TASK = "updateKotlinAbi"
 
 /**
- * True iff the user switched on KGP's embedded ABI validation, top-level or
- * on any target. Drives the embedded-mode trigger in [FluxoBcvTsPlugin].
+ * True iff the user switched on KGP's embedded ABI validation.
+ * Drives the embedded-mode trigger in [FluxoBcvTsPlugin].
  *
  * KGP 2.2/2.3: the extension's `enabled` flag decides. KGP 2.4+: that flag is
  * gone (its getter throws, so it reads as unreadable) and the tasks above decide.
@@ -281,34 +264,10 @@ private const val UPDATE_KOTLIN_ABI_TASK = "updateKotlinAbi"
  * @see org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
  */
 internal fun Project.kgpAbiValidationEnabledCompat(): Boolean {
-    val enabledFlags = extensions.findByName("kotlin")?.abiScopes()
-        ?.mapNotNull { it.findAbiExt()?.readAbiEnabled() }
-        .orEmpty()
-    if (enabledFlags.isNotEmpty()) {
-        return true in enabledFlags
-    }
+    extensions.findByName("kotlin")?.findAbiExt()?.readAbiEnabled()?.let { return it }
     // `tasks.names` is lazy (no task realization) and CC-safe.
     val taskNames = tasks.names
     return CHECK_KOTLIN_ABI_TASK in taskNames || UPDATE_KOTLIN_ABI_TASK in taskNames
-}
-
-/**
- * Scopes to probe for an ABI extension: the kotlin extension itself (top-level
- * `kotlin { abiValidation { } }`) plus every target (per-target
- * `kotlin { jvm { abiValidation { } } }` — KMP fanout shape).
- */
-private fun Any.abiScopes(): List<Any> {
-    val kotlinExt = this
-    val scopes = mutableListOf(kotlinExt)
-    safe<Unit> {
-        val getTargets = kotlinExt.javaClass.methods.firstOrNull {
-            it.name == "getTargets" && it.parameterCount == 0
-        } ?: return@safe
-        (getTargets.invoke(kotlinExt) as? Iterable<*>)?.forEach { tgt ->
-            if (tgt != null) scopes.add(tgt)
-        }
-    }
-    return scopes
 }
 
 // Reflective compat seams: swallow API-drift exceptions, propagate JVM
@@ -319,11 +278,6 @@ private fun Any.abiScopes(): List<Any> {
 //
 // Gradle reports an Isolated Projects violation by throwing at the call, so one inside this
 // block is swallowed and the build stays green. Only `checks/isolated/sweep` shows it.
-//
-// `inline` is preserved for the non-local-return flow in
-// `generateTypeScriptDefinitionsCaller`; introducing a `@PublishedApi`
-// internal logger or helper would leak into the plugin's BCV baseline
-// (BCV 0.14 `nonPublicMarkers` applies at class scope, not method scope).
 internal inline fun <R> safe(body: () -> R): R? = try {
     body()
 } catch (_: LinkageError) {
