@@ -59,6 +59,14 @@ assert_mode "" embedded auto api/ts api/wasmTs
 assert_mode "-PpreferEmbedded=true" embedded true api/ts api/wasmTs
 assert_mode "-PpreferEmbedded=false" external false api api
 
+# A single-file JVM validator owns neither the JS nor the Wasm output.
+gradle jvmApiDump jvmApiCheck --dry-run -PexternalOnly || fail "focused JVM graph"
+has ":jvmApiDump " && has ":jvmApiCheck " || fail "missing JVM tasks"
+if has "TsCompatCleaner" || has ":tsApiBuild " || has ":wasmTsApiBuild " ||
+   has ":compileProduction"; then
+  fail "focused JVM commands scheduled TypeScript work"
+fi
+
 # The previous runs left matching outputs. A logged error alone lets Gradle reuse them.
 if gradle tsApiCheck wasmTsApiCheck --continue -PbrokenDefinitions; then
   fail "checks passed with missing and ambiguous declarations"
@@ -87,14 +95,24 @@ echo "ok: drifted .d.ts and JVM baselines both fail apiCheck with a diff"
 # A JS name containing 'wasi' must still have tasks. Read a new baseline in the
 # same invocation that writes it, then prove a missing baseline fails on its own.
 fresh="-PfreshBaselines=$(cd "$BACKUP" && { pwd -W 2>/dev/null || pwd; })"
+if gradle tsApiCheck --rerun --no-build-cache "-PfreshBaselines=build/api"; then
+  fail "tsApiCheck compared its own generated file"
+fi
+has "must be separate from the generated API" || fail "missing baseline collision diagnostic"
 gradle wasInTsApiDump wasInTsApiCheck -PcustomTarget "$fresh" || fail "first dump and check failed"
 test -s "$BACKUP/wasInTs/check-dual.wasInJs.d.ts" || fail "custom JS baseline missing"
 custom=(-PcustomTarget "$fresh" --no-build-cache)
+# A hard link observes file replacement without relying on timestamp resolution.
+ln "$BACKUP/wasInTs/check-dual.wasInJs.d.ts" "$BACKUP/original"
+gradle wasInTsApiDump --rerun "${custom[@]}" || fail "repeat dump"
+[[ "$BACKUP/original" -ef "$BACKUP/wasInTs/check-dual.wasInJs.d.ts" ]] ||
+  fail "an unchanged dump replaced the baseline"
 if gradle wasInTsApiCheck "${custom[@]}" -PnoExports; then fail "lost last export undetected"; fi
 has "-export declare function addOne" || fail "removing the last export must produce a diff"
 gradle wasInTsApiDump wasInTsApiCheck "${custom[@]}" -PnoExports || fail "empty dump failed"
 empty="$BACKUP/wasInTs/check-dual.wasInJs.d.ts"
 [[ -f "$empty" && ! -s "$empty" ]] || fail "expected an empty declaration baseline"
+test -s "$BACKUP/original" || fail "the old baseline was truncated in place"
 gradle wasInTsApiCheck "${custom[@]}" -PnoExports -PfreshOutputs || fail "clean empty API failed"
 cleanDump="$BACKUP/build/api/wasInTs/check-dual.wasInJs.d.ts"
 [[ -f "$cleanDump" && ! -s "$cleanDump" ]] || fail "clean build did not produce an empty file"
