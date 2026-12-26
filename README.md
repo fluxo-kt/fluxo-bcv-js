@@ -60,16 +60,13 @@ Compatibility tested with:
 With **1.3.3**, apply both plugins in each module you check. Move BCV from the
 root if needed. Applying BCV twice fails the build.
 
-**Unreleased** — If BCV already runs at the root, apply only the Fluxo plugin
-in the [child module](checks/dual/child/build.gradle.kts). Fluxo follows the
-child's BCV JVM dump location and enabled flag. Review and commit the first
-`:child:apiDump` if that module previously skipped TypeScript checks.
-
-Without a JVM dump task, or if old BCV disables it because there are no JVM
-sources, share the settings explicitly in the [root build](checks/dual/build.gradle.kts)
-with `project(":mobile").extensions.add("apiValidation", apiValidation)`.
-Replace `:mobile` with your module path. For Isolated Projects, keep both
-plugins local to the module or use embedded validation.
+**Unreleased** — With root-applied BCV, apply Fluxo in each
+[child module](checks/dual/child/build.gradle.kts). Fluxo follows BCV's dump
+directory and opt-outs even when KLIB validation is off. For BCV before 0.15,
+apply Fluxo at the [root](checks/dual/build.gradle.kts) too so JS-only
+children receive those settings without a JVM task. Review the first
+`:child:apiDump` before committing new baselines. For Isolated Projects,
+keep both plugins local to the module or use embedded validation.
 
 ```kotlin
 // in the `build.gradle.kts` of the target module.

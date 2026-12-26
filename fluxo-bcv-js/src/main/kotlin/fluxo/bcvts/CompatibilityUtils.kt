@@ -113,7 +113,7 @@ internal fun Project.externalBcvCompat(): ExternalBcv? {
             syncsTree = syncsTree,
         )
     }
-    return legacyBcvSettings() ?: inheritedBcvCompat()
+    return legacyBcvSettings() ?: if ("apiCheck" in tasks.names) inheritedBcvCompat() else null
 }
 
 // Only these facts cross into selection. BCV types are absent in KGP-only builds.
@@ -159,8 +159,8 @@ private fun Project.inheritedBcvCompat(): ExternalBcv? {
     if (!dump.enabled && dump is Sync) {
         logger.warn(
             "$LIFECYCLE_TAG ${dump.path} is disabled. BCV before 0.15 can do this " +
-                "when JVM sources are absent. Share the root apiValidation extension " +
-                "in $path to apply the module's actual opt-outs.",
+                "when JVM sources are absent. Apply Fluxo at the BCV root too " +
+                "to supply the module's actual opt-outs.",
         )
     }
     val output = dump.outputs.files.singleFile

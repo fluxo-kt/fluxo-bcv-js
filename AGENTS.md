@@ -296,9 +296,10 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   `DirConfig.TARGET_DIR`, so the cleaner branch is unreachable —
   this is intentional, do NOT remove the gate at `ConfigureTsApiTasks.kt`.
 - **Root BCV** — test the child itself in `checks/dual/sweep`. A trigger line
-  alone misses absent tasks. Prefer the local extension, then the typed JVM
-  producer's dump. BCV 0.14 also disables that dump without JVM source dirs.
-  Never infer opt-outs from KLIB tasks or use implicit parent property lookup.
+  alone misses absent tasks. Read the local extension or the one BCV binds
+  to a JVM or KLIB producer. BCV 0.14 can disable the JVM dump without JVM
+  sources and lacks KLIB producers, so keep the legacy root settings path.
+  Never infer opt-outs from KLIB task flags or use implicit parent lookup.
 - **Dual-mode trigger** (1.1.0+): the pipeline fires on **either**
   external `org.jetbrains.kotlinx.binary-compatibility-validator` OR
   KGP-embedded `kotlin { abiValidation { } }`. Embedded detection reads the
