@@ -44,20 +44,24 @@ internal abstract class KotlinTsApiDumpTask : DefaultTask() {
             return
         }
 
-        // Stage beside the baseline so the rename stays on one filesystem.
-        // Overwrite-copy deletes the old file before the new write can fail.
-        val staged = File.createTempFile(".fluxo-", ".tmp", target.parentFile).toPath()
-        try {
-            Files.write(staged, declaration)
-            Files.move(staged, target.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
-        } catch (failure: AtomicMoveNotSupportedException) {
-            throw IllegalStateException(
-                "Cannot safely replace $target. Use a filesystem supporting atomic moves.",
-                failure,
-            )
-        } finally {
-            Files.deleteIfExists(staged)
-        }
+        target.replaceDeclaration { it.writeBytes(declaration) }
         logger.debug(" >> Copied API file: {}", target)
+    }
+}
+
+// Stage beside the destination to keep the rename on one filesystem. Opening
+// the destination directly truncates every hard link before the read finishes.
+internal inline fun File.replaceDeclaration(write: (File) -> Unit) {
+    val staged = File.createTempFile(".fluxo-", ".tmp", parentFile)
+    try {
+        write(staged)
+        Files.move(staged.toPath(), toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+    } catch (failure: AtomicMoveNotSupportedException) {
+        throw IllegalStateException(
+            "Cannot safely replace $this. Use a filesystem supporting atomic moves.",
+            failure,
+        )
+    } finally {
+        Files.deleteIfExists(staged.toPath())
     }
 }
