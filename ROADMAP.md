@@ -6,17 +6,10 @@
 Keep one validator and one baseline location per module. Preserve existing
 baselines and the Java DSL. Publication and downstream adoption are separate decisions.
 
-## Consumer coverage
-
-- Support root-applied BCV without reading another project's model. Check
-  custom paths, opt-outs, embedded selection and protection against old BCV
-  deleting baselines in a real child module.
-- Exercise Android KMP plus JS without an Android BCV task. Require the JS
-  check to run and reject drift.
-- Compare staged package declarations with the checked API where KGP stages them.
-
 ## Release dependencies
 
+- Release this plugin before updating the pin in fluxo-kmp-conf. Its users
+  receive the new plugin only with a subsequent fluxo-kmp-conf release.
 - When fluxo-io adopts a release with empty JS dumps, remove its `tsApiBuild`
   bridge in `fluxo-io-rad/build.gradle.kts` and check its empty baseline from
   a clean build. Keep the bridge while the consumer still uses 1.3.3.
@@ -38,8 +31,8 @@ baselines and the Java DSL. Publication and downstream adoption are separate dec
   declarations from the `.wasm` export section instead, an independent second
   source. Limits: a binary knows only raw value types (`i32`, `externref`), so
   it can confirm that an export exists and its arity, never its TypeScript
-  type; and Kotlin's JS glue may rename exports. It also cannot read
-  Kotlin/Wasm output today (no WasmGC support at `4941b31`). Scope is a
+  type; and Kotlin's JS glue may rename exports. Recheck WasmGC support
+  before trying it (`4941b31` lacks it). Scope is a
   stop-gap plugin: take this up only if a real compiler defect slips through.
   Evidence: Vault `02-library/01-oss/dev-and-build-tooling/wasmshake.md`.
 - JAR shrinking via ProGuard/R8 — prototype archived as tag
