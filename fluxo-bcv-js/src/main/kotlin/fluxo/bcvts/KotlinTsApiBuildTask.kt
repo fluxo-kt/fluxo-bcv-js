@@ -105,21 +105,24 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
 
         val outputFile = outputFile.get().asFile
         files.single().useLines { lines ->
-            outputFile.bufferedWriter().use { writer ->
-                // Blank lines belong to the API only if another declaration line follows.
-                var blanks = 0
-                for (raw in lines) {
-                    val line = raw.trimEnd()
-                    if (line.isEmpty()) {
-                        blanks++
-                    } else {
-                        repeat(blanks) { writer.append('\n') }
-                        blanks = 0
-                        writer.append(line).append('\n')
-                    }
-                }
-            }
+            // Batch short writes before UTF-8 encoding to avoid per-line encoder allocations.
+            outputFile.bufferedWriter().use { writeDeclarations(lines, it) }
         }
         logger.debug(" >> Saved API file: {}", outputFile)
+    }
+
+    private fun writeDeclarations(lines: Sequence<String>, output: Appendable) {
+        // Defer blank lines so trailing ones disappear without buffering the whole API.
+        var blanks = 0
+        for (raw in lines) {
+            val line = raw.trimEnd()
+            if (line.isEmpty()) {
+                blanks++
+                continue
+            }
+            repeat(blanks) { output.append('\n') }
+            blanks = 0
+            output.append(line).append('\n')
+        }
     }
 }
