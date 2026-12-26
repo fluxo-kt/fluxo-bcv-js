@@ -109,8 +109,12 @@ ln "$BACKUP/wasInTs/check-dual.wasInJs.d.ts" "$BACKUP/original"
 gradle wasInTsApiDump --rerun "${custom[@]}" || fail "repeat dump"
 [[ "$BACKUP/original" -ef "$BACKUP/wasInTs/check-dual.wasInJs.d.ts" ]] ||
   fail "an unchanged dump replaced the baseline"
+# Keep a second name for the collector's output. Losing the last export
+# must replace that output without truncating its other links.
+ln "$BACKUP/incremental/api/wasInTs/check-dual.wasInJs.d.ts" "$BACKUP/collected"
 if gradle wasInTsApiCheck "${custom[@]}" -PnoExports; then fail "lost last export undetected"; fi
 has "-export declare function addOne" || fail "removing the last export must produce a diff"
+cmp "$BACKUP/collected" "$BACKUP/original" || fail "collection overwrote a linked file"
 gradle wasInTsApiDump wasInTsApiCheck "${custom[@]}" -PnoExports || fail "empty dump failed"
 empty="$BACKUP/wasInTs/check-dual.wasInJs.d.ts"
 [[ -f "$empty" && ! -s "$empty" ]] || fail "expected an empty declaration baseline"

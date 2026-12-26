@@ -30,8 +30,11 @@ val abiEnabledFlag = hasProperty("abiEnabledFlag")
 val freshBaselines = providers.gradleProperty("freshBaselines").orNull?.let { file(it) }
 val jsTarget = if (hasProperty("customTarget")) "wasInJs" else "js"
 val noExports = hasProperty("noExports")
-if (hasProperty("freshOutputs")) {
-    layout.buildDirectory.set(requireNotNull(freshBaselines).resolve("build"))
+if (freshBaselines != null && jsTarget != "js") {
+    // Hard links require the same filesystem. Keep the clean replay separate
+    // from the incremental build that removes the last export.
+    val dir = if (hasProperty("freshOutputs")) "build" else "incremental"
+    layout.buildDirectory.set(freshBaselines.resolve(dir))
 }
 
 @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
