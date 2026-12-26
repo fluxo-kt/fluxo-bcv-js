@@ -63,31 +63,26 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
                 "`fluxoBcvTs { preferEmbedded.set(false) }`."
         }
 
-        val path = projectPath
         val actualFile = apiBuildFile
-
         val diff = compareFiles(expectedFile, actualFile)
-        if (!diff.isNullOrBlank()) {
-            error(
-                listOf(
-                    "API check failed for project $path.",
-                    diff,
-                    "",
-                    "Run $dumpTaskPath to accept intentional changes.",
-                ).joinToString("\n"),
-            )
-        } else if (logger.isDebugEnabled) {
-            logger.debug(" >> {} API check passed for project {}", actualFile.name, path)
+        // A formatter returning an empty diff must never turn drift into success.
+        check(diff == null) {
+            "API check failed for project $projectPath.\n$diff\n\n" +
+                "Run $dumpTaskPath to accept intentional changes."
+        }
+        if (logger.isDebugEnabled) {
+            logger.debug(" >> {} API check passed for project {}", actualFile.name, projectPath)
         }
     }
 
     private fun compareFiles(checkFile: File, builtFile: File): String? {
-        val checkText = checkFile.readText()
-        val builtText = builtFile.readText()
+        val expected = checkFile.readBytes()
+        val actual = builtFile.readBytes()
+        if (expected.contentEquals(actual)) return null
 
-        // Don't compare full text because newlines on Windows & Linux/macOS are different
-        val checkLines = checkText.lines()
-        val builtLines = builtText.lines()
+        // A checkout can change LF to CRLF. lines() preserves a missing final newline.
+        val checkLines = expected.toString(Charsets.UTF_8).lines()
+        val builtLines = actual.toString(Charsets.UTF_8).lines()
         if (checkLines == builtLines) {
             return null
         }
