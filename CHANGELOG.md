@@ -5,6 +5,18 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+
+## [1.4.0] - 2026-12-26
+
+### Changed
+- The `fluxoBcvTs` extension is stable and no longer `@Incubating`. Until 2.0 no
+  release removes or renames its properties, or changes what their values and
+  unset defaults select.
+- BCV applied to the root project now counts as present in a module that uses
+  KGP `abiValidation`. There `preferEmbedded = false` selects BCV and its baseline
+  layout, and BCV before 0.15 always does. Both used KGP's layout before, so run
+  `apiDump` and review the moved baselines.
+
 ### Added
 - JS-only, JVM + JS and Android KMP + JS modules can use
   [root-applied BCV](README.md#how-to-use). Run the module's `apiDump` and
@@ -438,6 +450,7 @@ _Minor update release._
 
 ## Notes
 
+[1.4.0]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.4.0
 [1.3.3]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.3
 [1.3.2]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.2
 [1.3.1]: https://github.com/fluxo-kt/fluxo-bcv-js/releases/tag/v1.3.1

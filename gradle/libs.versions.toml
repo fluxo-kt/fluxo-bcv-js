@@ -8,7 +8,7 @@
 
 [versions]
 
-fluxoBcvJs = "1.3.3"
+fluxoBcvJs = "1.4.0"
 agp = "9.5.3"
 
 # Public API management tool

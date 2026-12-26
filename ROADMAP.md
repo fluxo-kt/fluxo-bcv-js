@@ -13,9 +13,6 @@ baselines and the Java DSL. Publication and downstream adoption are separate dec
 - When fluxo-io adopts a release with empty JS dumps, remove its `tsApiBuild`
   bridge in `fluxo-io-rad/build.gradle.kts` and check its empty baseline from
   a clean build. Keep the bridge while the consumer still uses 1.3.3.
-- Remove `@Incubating` from `FluxoBcvTsExtension` in 1.4.0. 1.2.0 and 1.3.0
-  each changed what `preferEmbedded` does, and the promise waits for a
-  release that does not; another such change moves it again.
 
 ## Conditional ideas
 
