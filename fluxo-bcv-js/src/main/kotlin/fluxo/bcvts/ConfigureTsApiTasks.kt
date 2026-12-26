@@ -140,10 +140,9 @@ internal fun Project.configureTsApiTasks(useEmbedded: Boolean) {
     // plugin is applied, and only matters when BCV drives. Embedded mode
     // (no BCV, or `preferEmbedded = true`) is always `TARGET_DIR`, so the
     // cleaner branch is never reached, whatever BCV-platform targets exist.
-    val dirConfig = provider {
-        if (useEmbedded) {
-            return@provider DirConfig.TARGET_DIR
-        }
+    val dirConfig = if (useEmbedded) {
+        DirConfig.TARGET_DIR
+    } else {
         val bcvTargets = targets.filter {
             it.platformType in BCV_PLATFORMS
         }
@@ -174,7 +173,7 @@ internal fun Project.configureTsApiTasks(useEmbedded: Boolean) {
         dirConfig = dirConfig,
         commonApiDump = apiDump,
         commonApiCheck = apiCheck,
-        bcv = bcv,
+        apiDumpDir = dumpDirectory,
     )
 
     if (targets is DomainObjectCollection<KotlinTarget>) {
@@ -278,8 +277,6 @@ private fun configureKotlinCompilation(
     val buildFile = buildDir.map { it.file(buildFileName) }
     val buildTaskName = targetConfig.apiTaskName(SUFFIX_BUILD)
     val apiBuildTask = project.task<KotlinTsApiBuildTask>(buildTaskName) {
-        // Don't enable task for empty umbrella modules
-        isEnabled = apiCheckEnabled(this.project.name, state.bcv)
         group = OTHER_GROUP
 
         // One producer per binary. Combining both can yield two declarations, and
@@ -327,8 +324,7 @@ private fun Project.configureCheckTasks(
     // properties, and a call to the wrong shape fails at task realization, past any
     // `try`/`catch` around the configuration.
     val apiCheck = task<KotlinTsApiCompareTask>(config.apiTaskName(SUFFIX_CHECK)) {
-        isEnabled = apiCheckEnabled(project.name, state.bcv) &&
-            apiBuildTask.map { it.enabled }.getOrElse(true)
+        isEnabled = apiBuildTask.get().enabled
         group = VERIFICATION_GROUP
         description = "Checks signatures of public TypeScript API against the " +
             "golden value in API folder for :${project.name}"
@@ -338,8 +334,7 @@ private fun Project.configureCheckTasks(
     }
 
     val apiDump = task<KotlinTsApiDumpTask>(apiDumpTaskName) {
-        isEnabled = apiCheckEnabled(project.name, state.bcv) &&
-            apiBuildTask.map { it.enabled }.getOrElse(true)
+        isEnabled = apiBuildTask.get().enabled
         group = OTHER_GROUP
 
         // Reports the RESOLVED baseline dir (checks/dual's sweep asserts it per
@@ -355,7 +350,7 @@ private fun Project.configureCheckTasks(
 
     // Special case
     // BCV has the 'COMMON' dir strategy and uses 'api' dir for comparison.
-    val dirConfig = config.dirConfig.get()
+    val dirConfig = state.dirConfig
     if (dirConfig is DirConfig.COMMON && dirConfig.bcvTargetName != null) {
         val bcvTargetName = dirConfig.bcvTargetName
         logger.info(
