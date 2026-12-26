@@ -80,11 +80,17 @@ kotlin {
 // fails) if the plugin still obeyed BCV there.
 apiValidation {
     validationDisabled = project.findProperty("preferEmbedded")?.toString() == "true"
-    if (project.hasProperty("rootBcv")) {
+    if (project.hasProperty("rootBcv") || project.hasProperty("androidKmp")) {
         apiDumpDirectory = "build/signatures"
         if (project.hasProperty("ignoreChild")) ignoredProjects.add("child")
         if (project.hasProperty("disableChild")) validationDisabled = true
     }
+}
+
+// BCV has no JVM task on this target. Expose the owner's actual settings
+// in the child so it needn't guess whether disabled KLIB tasks mean opt-out.
+if (hasProperty("androidKmp")) {
+    project(":mobile").extensions.add("apiValidation", apiValidation)
 }
 
 fluxoBcvTs {

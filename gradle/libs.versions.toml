@@ -9,6 +9,7 @@
 [versions]
 
 fluxoBcvJs = "1.3.3"
+agp = "9.5.3"
 
 # Public API management tool
 # https://github.com/Kotlin/binary-compatibility-validator/releases
@@ -84,7 +85,8 @@ dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 
 # https://mvnrepository.com/artifact/com.android.lint/com.android.lint.gradle.plugin?repo=google
 # https://maven.google.com/web/index.html#com.android.lint:com.android.lint.gradle.plugin
-android-lint = { id = "com.android.lint", version = "9.5.3" }
+android-lint = { id = "com.android.lint", version.ref = "agp" }
+android-kmp = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 
 kotlinx-binCompatValidator = { id = "org.jetbrains.kotlinx.binary-compatibility-validator", version.ref = "bcv" }
 

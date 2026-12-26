@@ -1,6 +1,7 @@
 pluginManagement {
     repositories {
         gradlePluginPortal()
+        if (providers.gradleProperty("androidKmp").isPresent) google()
     }
     includeBuild("../../")
     // `sweep` swaps in versions no other cell runs: an old BCV (`-PbcvVersion`)
@@ -17,8 +18,10 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories {
         mavenCentral()
+        if (providers.gradleProperty("androidKmp").isPresent) google()
     }
 }
 
 rootProject.name = "check-dual"
 if (providers.gradleProperty("rootBcv").isPresent) include("child")
+if (providers.gradleProperty("androidKmp").isPresent) include("mobile")
