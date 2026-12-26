@@ -16,17 +16,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 if [[ ${1:-} != --published ]]; then ../publish; fi
 
-# Default to uncached configuration except for the explicit replay below.
-# The lifecycle line is printed at
-# configuration time, so a reused CC entry would skip it and grep the previous
-# run's state. `tr -d '\r'`: Gradle on Windows ends lines with CRLF, and a trailing
-# CR would make every whole-line match below fail. Sets OUT and returns Gradle's
-# exit status.
+# Only the replay may skip configuration. Other cases need the lifecycle
+# message or configuration assertions. Strip Windows CRs for whole-line checks.
 cacheMode=--no-configuration-cache
 gradle() {
-  local status=0
-  OUT=$(../dual/gradlew -PpublishedPlugin "$@" "$cacheMode" 2>&1 | tr -d '\r') || status=$?
-  return $status
+  OUT=$(../dual/gradlew -PpublishedPlugin "$@" "$cacheMode" 2>&1 | tr -d '\r')
 }
 
 fail() { echo "::error::$1"; echo "$OUT"; exit 1; }
@@ -37,9 +31,10 @@ has() { grep -Fq -- "$1" <<<"$OUT"; }
 
 # $1 = args, $2 = trigger, $3 = preferEmbedded label.
 assert_line_once() {
-  local n
-  n=$(grep -Fxc "[fluxo-bcv-ts] trigger=$2 preferEmbedded=$3" <<<"$OUT" || true)
-  [ "$n" = 1 ] || fail "'$1': expected one 'trigger=$2 preferEmbedded=$3' line, got $n"
+  local expected="[fluxo-bcv-ts] trigger=$2 preferEmbedded=$3"
+  # Counting matches for the expected mode misses a second, conflicting trigger.
+  [[ $(grep -F '[fluxo-bcv-ts] trigger=' <<<"$OUT") == "$expected" ]] ||
+    fail "'$1': expected exactly one validator selection: $expected"
 }
 
 assert_mode() {  # $1=gradle args  $2=trigger  $3=preferEmbedded label  $4=js dir  $5=wasm dir
@@ -142,6 +137,12 @@ fi
 has "+export declare function addOne" || fail "restoring the first export must produce a diff"
 has "check-dual.wasmJs.d.ts' does not exist" || fail "missing Wasm baseline diagnostic lost"
 echo "ok: custom JS target and first baseline"
+)
+
+check_versions() (
+# Share the dual build scripts via symlinks. These help runs need no sources
+# and must never lock the compilation workspace or write its reports.
+cd ../dual-config
 
 # BCV 0.14, the last whose apiDump syncs the whole dump dir: embedded mode must be
 # refused for both AUTO and preferEmbedded=true (configuration only; this BCV
@@ -202,5 +203,6 @@ check_module &
 module=$!
 trap 'wait "$module"' EXIT
 check_children
+check_versions
 trap - EXIT
 wait "$module"
