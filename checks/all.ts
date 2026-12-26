@@ -32,24 +32,25 @@ async function check({ lane, dir, run }: Lane, started = performance.now()) {
   console.log(`Running ${lane} in ${dir}`)
   const env = { ...process.env }
   if (run.includes('$JDK17')) {
-    const jdk17 = Bun.spawnSync([`${root}/checks/jdk17`], { stderr: 'inherit' })
-    if (!jdk17.success) {
+    const jdk17 = Bun.spawn([`${root}/checks/jdk17`], { stderr: 'inherit' })
+    const home = await new Response(jdk17.stdout).text()
+    if (await jdk17.exited !== 0) {
       failed.push(lane)
       return
     }
-    env.JDK17 = jdk17.stdout.toString().trim()
+    env.JDK17 = home.trim()
   }
   // `--scan` would upload the build to a public server; GitHub runs `shell: bash` with these flags.
-  const child = Bun.spawn(['bash', '-eo', 'pipefail', '-c', `exec 2>&1; ${run.replaceAll(' --scan', '')}`], {
+  const child = Bun.spawn(['bash', '-eo', 'pipefail', '-c', run.replaceAll(' --scan', '')], {
     cwd: `${root}/${dir}`,
     env,
-    stdout: 'pipe',
+    // Show sweep progress and failures immediately without retaining entire build logs.
+    stdout: 'inherit',
+    stderr: 'inherit',
   })
-  const output = await new Response(child.stdout).text()
   const passed = (await child.exited) === 0
   const seconds = (performance.now() - started) / 1000
   // Judge elapsed time after exit so a slow failure keeps its original diagnostic.
-  if (!passed) console.error(output)
   const overBudget = seconds > 300
   if (!passed || overBudget) failed.push(lane)
   const result = !passed ? 'FAIL' : overBudget ? 'OVER 5 min' : seconds > 240 ? 'WARN' : 'ok'
