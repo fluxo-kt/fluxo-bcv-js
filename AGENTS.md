@@ -80,7 +80,7 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
 - `checks/dual/` — both validators active; `checks/dual/sweep` (CI's dual
   lane) runs `-PpreferEmbedded={auto,true,false}` and asserts the lifecycle
   line plus the baseline layout (`api/` external, `api/ts/` embedded). It also
-  plants baseline drift that must FAIL, and it runs configuration-only rows for setups no cell builds: BCV 0.14
+  changes source exports to force JVM and TS diffs, and runs configuration-only rows for setups no cell builds: BCV 0.14
   (`-PbcvVersion`), Kotlin 2.3 (`-PkotlinVersion`), via overrides in its
   `settings.gradle.kts`, and external BCV without `abiValidation { }`
   (`-PexternalOnly`), which must stay external because the both-active
@@ -125,7 +125,7 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
 - `FluxoBcvTsPlugin.java` — entry, delegates to `TsApiValidation.kt`, which waits for KMP or legacy KJS, then in
   `afterEvaluate` `resolveTrigger` picks the validator (external BCV or
   KGP-embedded, per `preferEmbedded`, with the BCV < 0.15 safety refusal),
-  prints the lifecycle line and calls `configureTsApiTasks(useEmbedded)`.
+  prints the lifecycle line and passes the chosen BCV settings to `configureTsApiTasks` (null for KGP).
   Logs errors when prerequisites are missing.
 - `ConfigureTsApiTasks.kt` — the brains. Builds task graph, target
   detection, `DirConfig` selection, BCV `COMMON`-strategy workaround.
@@ -292,10 +292,13 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 - **`DirConfig.COMMON` cleaner ordering** is load-bearing — preserve
   `mustRunAfter(bcvCheckCleaner/bcvBuild/bcvCheck)` or BCV ≤ 0.14's
   `jvmApiCheck` fails with "Expected a single file …" once a `.d.ts` sits
-  in `build/api` (BCV 0.18 tolerates it). In embedded-only mode (no
-  external BCV plugin applied) the dirConfig provider short-circuits
-  to `DirConfig.TARGET_DIR`, so the cleaner branch is unreachable —
+  in `build/api` (BCV 0.18 tolerates it). Embedded mode always selects
+  `DirConfig.TARGET_DIR`, so the cleaner branch is unreachable —
   this is intentional, do NOT remove the gate at `ConfigureTsApiTasks.kt`.
+- **Root BCV** — test the child itself in `checks/dual/sweep`. A trigger line
+  alone misses absent tasks. Prefer the local extension, then the typed JVM
+  producer's dump. BCV 0.14 also disables that dump without JVM source dirs.
+  Never infer opt-outs from KLIB tasks or use implicit parent property lookup.
 - **Dual-mode trigger** (1.1.0+): the pipeline fires on **either**
   external `org.jetbrains.kotlinx.binary-compatibility-validator` OR
   KGP-embedded `kotlin { abiValidation { } }`. Embedded detection reads the
