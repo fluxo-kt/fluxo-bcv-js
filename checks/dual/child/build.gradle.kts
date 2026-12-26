@@ -4,15 +4,15 @@ plugins {
 }
 
 kotlin {
-    jvm()
+    if (!project.hasProperty("jsChild")) jvm()
     js {
         nodejs()
         binaries.library()
     }
     sourceSets.getByName("commonMain").kotlin.srcDir("../src/commonMain/kotlin")
-    // BCV 0.14 tests JVM source directories during task realization, before
-    // the default hierarchy necessarily connects commonMain to jvmMain.
-    sourceSets.getByName("jvmMain").kotlin.srcDir("../noExports")
+    // No jvmMain directory. BCV 0.14 can disable the JVM task independently
+    // of module validation, which must still check JS.
+    if (project.hasProperty("drift")) sourceSets.getByName("commonMain").kotlin.srcDir("../drift")
     if (!project.hasProperty("externalOnly")) {
         @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
         abiValidation { }

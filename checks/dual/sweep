@@ -129,6 +129,12 @@ gradle -ProotBcv -PexternalOnly :child:tsApiDump :child:apiCheck -x :child:jvmAp
 has "> Task :child:tsApiCheck" && ! has ":child:tsApiCheck SKIPPED" &&
   grep -Fq 'function addOne' child/build/signatures/child.js.d.ts ||
   fail "missing child check or custom baseline"
+jsChild=(-ProotBcv -PexternalOnly -PjsChild)
+gradle "${jsChild[@]}" :child:tsApiDump :child:apiCheck || fail "JS-only root BCV"
+if gradle "${jsChild[@]}" -Pdrift :child:apiCheck; then fail "JS-only child missed drift"; fi
+has ":child:tsApiCheck FAILED" && has "function SWEEP_TS_DRIFT" || fail "missing JS-only diff"
+gradle "${jsChild[@]}" -PdisableChild help || fail "JS-only BCV disabled"
+gradle "${jsChild[@]}" -PbcvVersion=0.14.0 help || fail "legacy JS-only child"
 gradle -ProotBcv -PexternalOnly -PdisableChild help || fail "BCV disabled"
 gradle -ProotBcv -PexternalOnly -PignoreChild help || fail "BCV ignored project"
 gradle -ProotBcv -PdisableChild help || fail "embedded mode obeyed BCV opt-outs"

@@ -87,12 +87,6 @@ apiValidation {
     }
 }
 
-// BCV has no JVM task on this target. Expose the owner's actual settings
-// in the child so it needn't guess whether disabled KLIB tasks mean opt-out.
-if (hasProperty("androidKmp")) {
-    project(":mobile").extensions.add("apiValidation", apiValidation)
-}
-
 fluxoBcvTs {
     if (project.hasProperty("wireAbi")) wireToKgpAbi.set(true)
     when (project.findProperty("preferEmbedded")?.toString()) {
