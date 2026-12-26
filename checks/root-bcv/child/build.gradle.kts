@@ -9,10 +9,11 @@ kotlin {
         nodejs()
         binaries.library()
     }
-    sourceSets.getByName("commonMain").kotlin.srcDir("../src/commonMain/kotlin")
+    val sources = sourceSets.getByName("commonMain").kotlin
+    sources.srcDir("../../dual/src/commonMain/kotlin")
     // No jvmMain directory. BCV 0.14 can disable the JVM task independently
     // of module validation, which must still check JS.
-    if (project.hasProperty("drift")) sourceSets.getByName("commonMain").kotlin.srcDir("../drift")
+    if (project.hasProperty("drift")) sources.srcDir("../../dual/drift")
     if (!project.hasProperty("externalOnly")) {
         @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
         abiValidation { }

@@ -33,9 +33,10 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "check-dual"
-if (providers.gradleProperty("rootBcv").isPresent) {
-    rootProject.buildFileName = "root-bcv.gradle.kts"
+// Both builds use these settings, but only the root-applied validator has children.
+if (rootDir.name == "root-bcv") {
     include("child")
+    if (providers.gradleProperty("androidKmp").isPresent) include("mobile")
+} else {
+    rootProject.name = "check-dual"
 }
-if (providers.gradleProperty("androidKmp").isPresent) include("mobile")

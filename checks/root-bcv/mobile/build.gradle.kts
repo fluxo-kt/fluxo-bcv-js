@@ -13,8 +13,9 @@ kotlin {
         nodejs()
         binaries.library()
     }
-    sourceSets.getByName("commonMain").kotlin.srcDir("../src/commonMain/kotlin")
-    if (project.hasProperty("drift")) sourceSets.getByName("commonMain").kotlin.srcDir("../drift")
+    val sources = sourceSets.getByName("commonMain").kotlin
+    sources.srcDir("../../dual/src/commonMain/kotlin")
+    if (project.hasProperty("drift")) sources.srcDir("../../dual/drift")
 }
 
 // If BCV gains support for this target, the missing-task case needs a new fixture.
