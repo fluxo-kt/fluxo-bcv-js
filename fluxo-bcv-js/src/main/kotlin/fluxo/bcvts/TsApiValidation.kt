@@ -68,6 +68,11 @@ internal object TsApiValidation {
         target.afterEvaluate {
             val plugins = plugins
             if (!plugins.hasPlugin(PLUGIN_ID_KMP) && !plugins.hasPlugin(PLUGIN_ID_KJS)) {
+                // A BCV-only root can supply legacy settings to Kotlin modules.
+                if (path == ":" && plugins.hasPlugin(PLUGIN_ID_BCV)) {
+                    externalBcvCompat()
+                    return@afterEvaluate
+                }
                 val message = "Neither Kotlin Multiplatform nor Kotlin/JS plugin " +
                     "is applied to the :$name project. \n" +
                     "There is no $KTS_API to provide stability for." +
@@ -92,8 +97,8 @@ internal object TsApiValidation {
                     "(`$PLUGIN_ID_BCV`) nor KGP-embedded `abiValidation` is " +
                     "visible in project $path. " +
                     "Fluxo-BCV-JS requires one of them. \n" +
-                    "Apply BCV in the module or share the root apiValidation extension " +
-                    "with this module. Do not apply BCV twice. " +
+                    "Apply BCV in the module. If legacy BCV is on the root, apply " +
+                    "Fluxo there too. Do not apply BCV twice. " +
                     "\nOR enable embedded mode via " +
                     "$ENABLE_ABI_VALIDATION_HINT."
                 logger.error(message)

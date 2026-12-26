@@ -4,6 +4,7 @@ package fluxo.bcvts
 
 import kotlinx.validation.ApiValidationExtension
 import kotlinx.validation.KotlinApiBuildTask
+import kotlinx.validation.KotlinKlibAbiBuildTask
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.file.DirectoryProperty
@@ -28,7 +29,7 @@ import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
  * @see ApiValidationExtension.apiDumpDirectory
  * @see kotlinx.validation.API_DIR
  */
-private val ApiValidationExtension.apiDumpDirectoryCompat: String
+internal val ApiValidationExtension.apiDumpDirectoryCompat: String
     get() = safe { apiDumpDirectory } ?: DEFAULT_API_DIR
 
 internal const val DEFAULT_API_DIR = "api"
@@ -99,19 +100,48 @@ internal val generateTypeScriptDefinitionsCaller: (KotlinJsTargetDsl.() -> Unit)
  * @see ApiValidationExtension
  */
 internal fun Project.externalBcvCompat(): ExternalBcv? {
-    val bcv = safe { extensions.findByType(ApiValidationExtension::class.java) }
+    val local = safe { extensions.findByType(ApiValidationExtension::class.java) }
+    val bcv = local ?: safe { taskBcvExtensionCompat() }
     if (bcv != null) {
+        val syncsTree = bcv.javaClass.classLoader.syncsWholeDumpDirCompat()
+        if (local != null && path == ":" && syncsTree) {
+            shareLegacyBcvSettings(bcv)
+        }
         return ExternalBcv(
             enabled = !bcv.validationDisabled && name !in bcv.ignoredProjects,
             dumpDirectory = bcv.apiDumpDirectoryCompat,
-            syncsTree = bcv.javaClass.classLoader.syncsWholeDumpDirCompat(),
+            syncsTree = syncsTree,
         )
     }
-    return if ("apiCheck" in tasks.names) inheritedBcvCompat() else null
+    return legacyBcvSettings() ?: inheritedBcvCompat()
 }
 
 // Only these facts cross into selection. BCV types are absent in KGP-only builds.
 internal class ExternalBcv(val enabled: Boolean, val dumpDirectory: String, val syncsTree: Boolean)
+
+/**
+ * BCV binds its extension to the local producer even when validation is off.
+ * The KLIB switch and the absence of JVM sources can each disable a task
+ * independently, so prefer that binding to guessing from task flags.
+ * @see kotlinx.validation.BuildTaskBase
+ * @see KotlinApiBuildTask
+ */
+private fun Project.taskBcvExtensionCompat(): ApiValidationExtension? {
+    if ("apiCheck" !in tasks.names) return null
+    val producer = tasks.withType(KotlinApiBuildTask::class.java).names.firstOrNull()
+        ?: safe { tasks.withType(KotlinKlibAbiBuildTask::class.java).names.firstOrNull() }
+    return producer?.let {
+        val task = tasks.named(it).get()
+        // The field moved from the JVM task to a shared superclass. Restrict
+        // reflection to BCV's own type and fall back if it disappears.
+        val binding = generateSequence<Class<*>>(task.javaClass) { type -> type.superclass }
+            .filter { type -> type.name.startsWith("kotlinx.validation.") }
+            .flatMap { type -> type.declaredFields.asSequence() }
+            .singleOrNull { field -> field.type == ApiValidationExtension::class.java }
+        binding?.isAccessible = true
+        binding?.get(task) as? ApiValidationExtension
+    }
+}
 
 /**
  * Root BCV configures JVM tasks locally. Follow the actual dump, since KLIB
