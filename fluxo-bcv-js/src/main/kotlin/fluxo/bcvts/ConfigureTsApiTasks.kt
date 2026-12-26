@@ -28,6 +28,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinSingleTargetExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
+import java.nio.file.Files
 
 // `.d.ts` is the canonical TypeScript declaration extension; `.d.mts`
 // is its ECMAScript Module sibling — same declaration grammar, different
@@ -289,7 +290,24 @@ private fun configureKotlinCompilation(
         }
         (dtsTask ?: linkTask)?.let { dependsOn(it) }
 
-        outputFile.set(buildFile)
+        // Reject collisions at the writer. Waiting until comparison would
+        // let the build overwrite its own evidence, including via a hard link.
+        outputFile.set(
+            buildFile.zip(referenceFile) { generated, baseline ->
+                val output = generated.asFile
+                val reference = baseline.asFile
+                val sameFile = if (output.exists() && reference.exists()) {
+                    Files.isSameFile(output.toPath(), reference.toPath())
+                } else {
+                    output.canonicalFile == reference.canonicalFile
+                }
+                check(!sameFile) {
+                    "Baseline $reference must be separate from the generated API $output. " +
+                        "Move the reference directory outside the build output."
+                }
+                generated
+            },
+        )
     }
 
     project.configureCheckTasks(
