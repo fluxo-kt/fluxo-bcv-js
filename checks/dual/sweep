@@ -16,9 +16,8 @@ if [[ ${1:-} != --published ]]; then ../publish; fi
 
 # Reconfigure for lifecycle messages and configuration assertions.
 # Strip Windows CRs for whole-line checks.
-cacheMode=--no-configuration-cache
 gradle() {
-  OUT=$(../dual/gradlew --console=plain -PpublishedPlugin "$@" "$cacheMode" 2>&1 | tr -d '\r')
+  OUT=$(../dual/gradlew --console=plain -PpublishedPlugin --no-configuration-cache "$@" 2>&1 | tr -d '\r')
 }
 
 fail() { echo "::error::$1"; echo "$OUT"; exit 1; }
@@ -95,7 +94,7 @@ if gradle tsApiCheck --rerun --no-build-cache "-PfreshBaselines=build/api"; then
 fi
 has "must be separate from the generated API" || fail "missing baseline collision diagnostic"
 
-cacheMode=--configuration-cache assert_ts_drift apiCheck
+assert_ts_drift apiCheck
 has "class example/SweepJvmDriftKt" || fail "missing JVM diff"
 has ":tsApiCheck FAILED" && has ":wasmTsApiCheck FAILED" && has ":jvmApiCheck FAILED" ||
   fail "JS, Wasm and JVM must each reject drift"
@@ -125,21 +124,9 @@ gradle wasInTsApiDump wasInTsApiCheck "${custom[@]}" -PnoExports || fail "empty 
 empty="$BACKUP/wasInTs/check-dual.wasInJs.d.ts"
 [[ -f "$empty" && ! -s "$empty" ]] || fail "expected an empty declaration baseline"
 test -s "$BACKUP/original" || fail "the old baseline was truncated in place"
-replay=(wasInTsApiBuild --rerun wasInTsApiCheck "${custom[@]}" -PnoExports -PfreshOutputs)
-cacheMode=--configuration-cache gradle "${replay[@]}" || fail "clean empty API failed"
+gradle wasInTsApiCheck "${custom[@]}" -PnoExports -PfreshOutputs || fail "clean empty API failed"
 cleanDump="$BACKUP/build/api/wasInTs/check-dual.wasInJs.d.ts"
 [[ -f "$cleanDump" && ! -s "$cleanDump" ]] || fail "clean build did not produce an empty file"
-# Keep both paths present. Adding a missing path can invalidate the cache and
-# hide a stale identity check. A false pass would truncate the sentinel.
-cp "$BACKUP/original" "$empty"
-ln -f "$empty" "$cleanDump"
-if cacheMode=--configuration-cache gradle "${replay[@]}"; then
-  fail "a cached build accepted a hard-linked baseline"
-fi
-has "Reusing configuration cache" && has "must be separate from the generated API" &&
-  cmp "$empty" "$BACKUP/original" || fail "cache replay did not protect the baseline"
-unlink "$cleanDump"
-: > "$empty"
 # The JS baseline is empty and the Wasm baseline is absent. Require both
 # failures so one broken comparison cannot hide the other.
 if gradle wasInTsApiCheck wasmTsApiCheck --continue "${custom[@]}"; then

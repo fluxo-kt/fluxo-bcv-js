@@ -9,7 +9,7 @@ import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.plugins.ExtensionAware
-import org.gradle.api.tasks.Sync
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.TaskProvider
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
@@ -102,7 +102,7 @@ internal fun Project.externalBcvCompat(): ExternalBcv? {
             syncsTree = syncsTree,
         )
     }
-    return legacyBcvSettings() ?: if ("apiCheck" in tasks.names) inheritedBcvCompat() else null
+    return legacyBcvSettings()
 }
 
 // Only these facts cross into selection. BCV types are absent in KGP-only builds.
@@ -121,8 +121,8 @@ private fun Project.taskBcvExtensionCompat(): ApiValidationExtension? {
         ?: safe { tasks.withType(KotlinKlibAbiBuildTask::class.java).names.firstOrNull() }
     return producer?.let {
         val task = tasks.named(it).get()
-        // The field moved from the JVM task to a shared superclass. Restrict
-        // reflection to BCV's own type and fall back if it disappears.
+        // BCV 0.15 moved the field from the JVM task to a shared superclass. Every
+        // release from 0.8.0 to 0.18.2 declares exactly one of this type.
         val binding = generateSequence<Class<*>>(task.javaClass) { type -> type.superclass }
             .filter { type -> type.name.startsWith("kotlinx.validation.") }
             .flatMap { type -> type.declaredFields.asSequence() }
@@ -130,36 +130,6 @@ private fun Project.taskBcvExtensionCompat(): ApiValidationExtension? {
         binding?.isAccessible = true
         binding?.get(task) as? ApiValidationExtension
     }
-}
-
-/**
- * Root BCV configures JVM tasks locally. Follow the actual dump, since KLIB
- * validation has an independent switch. Legacy BCV also disables the JVM
- * dump without source dirs, so a shared extension takes precedence.
- * @see KotlinApiBuildTask
- */
-private fun Project.inheritedBcvCompat(): ExternalBcv? {
-    val targets = safe { tasks.withType(KotlinApiBuildTask::class.java).names }
-        .orEmpty().filter { it.endsWith("ApiBuild") }
-    val first = targets.firstOrNull() ?: return null
-    // The dump declares one output in both generations. Sync owns a directory,
-    // SyncFile owns one file. Multiple JVM targets add one directory per target.
-    val dump = tasks.named(first.removeSuffix("Build") + "Dump").get()
-    if (!dump.enabled && dump is Sync) {
-        logger.warn(
-            "$LIFECYCLE_TAG ${dump.path} is disabled. BCV before 0.15 can do this " +
-                "when JVM sources are absent. Apply Fluxo at the BCV root too " +
-                "to supply the module's actual opt-outs.",
-        )
-    }
-    val output = dump.outputs.files.singleFile
-    val targetDir = if (dump is Sync) output else output.parentFile
-    val base = if (targets.size == 1) targetDir else targetDir.parentFile
-    return ExternalBcv(
-        enabled = dump.enabled,
-        dumpDirectory = base.relativeTo(projectDir).invariantSeparatorsPath,
-        syncsTree = dump is Sync,
-    )
 }
 
 // KGP 2.5 (checked on 2.5.0-RC2) moves a binary's `.d.ts` out of its link task into a
@@ -180,20 +150,8 @@ internal fun Project.dtsGenerationTaskCompat(
         .removeSuffix("Kotlin" + targetName.replaceFirstChar { it.uppercaseChar() })
     val name = targetName + binary + DTS_GENERATION_TASK_SUFFIX
     if (name !in tasks.names) return null
-    // The generator clears old declarations before running. A task with the same
-    // name alone is insufficient proof that Kotlin owns its outputs.
-    return tasks.named(name).also { generator ->
-        generator.configure {
-            val types = generateSequence<Class<*>>(javaClass) { it.superclass }
-            check(types.any { it.name == DTS_TASK_CLASS }) {
-                "Unexpected TypeScript generator $path of type ${javaClass.name}"
-            }
-        }
-    }
+    return tasks.named(name)
 }
-
-private const val DTS_TASK_CLASS =
-    "org.jetbrains.kotlin.gradle.targets.js.typescript.KotlinJsDtsGenerationTask"
 
 // KGP-embedded ABI validation lookup (Kotlin 2.2+; @OptIn(ExperimentalAbiValidation::class)).
 // Fully reflective: types and package paths drift across Kotlin
@@ -236,11 +194,9 @@ private fun Any.referenceDumpDirOrNull(): DirectoryProperty? =
 
 /** The `enabled` flag of a KGP 2.2/2.3 `abiValidation` extension; `null` = no readable flag. */
 private fun Any.readAbiEnabled(): Boolean? = safe {
-    val getter = javaClass.methods.firstOrNull {
-        it.name == "getEnabled" && it.parameterCount == 0
-    }
     // An unset flag means "not enabled", never "unreadable".
-    (getter?.invoke(this) as? org.gradle.api.provider.Property<*>)?.let { it.orNull == true }
+    (javaClass.getMethod("getEnabled").invoke(this) as? Property<*>)
+        ?.let { it.orNull == true }
 }
 
 // KGP 2.4+ creates these tasks when (and only when) the user activates

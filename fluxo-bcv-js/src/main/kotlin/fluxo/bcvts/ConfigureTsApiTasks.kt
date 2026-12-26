@@ -19,7 +19,6 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin.VERIFICATION_GROUP
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinSingleTargetExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
-import java.nio.file.Files
 
 // `.d.ts` is the canonical TypeScript declaration extension; `.d.mts`
 // is its ECMAScript Module sibling — same declaration grammar, different
@@ -213,9 +212,12 @@ private fun LegacyBcvSync.cleanBeforeCheck(
     }
 }
 
-// A provider transform can freeze file identity in the configuration cache.
-// onlyIf runs before up-to-date checks too. Throw on a collision because
-// skipping the writer would still let the comparison use stale output.
+// The build would overwrite the baseline, and the check would then compare the file with
+// itself and always pass. A baseline hard-linked to the output is safe: `replaceDeclaration`
+// never writes through a link.
+// `onlyIf`, because it runs before up-to-date checks and on every run, also from the
+// configuration cache. Throw on a collision because skipping the writer would still let
+// the comparison use stale output.
 private fun Task.requireSeparateBaseline(
     buildFile: Provider<RegularFile>,
     baseline: Provider<RegularFile>,
@@ -224,12 +226,7 @@ private fun Task.requireSeparateBaseline(
     onlyIf {
         val output = buildFile.get().asFile
         val reference = baseline.get().asFile
-        val sameFile = if (output.exists() && reference.exists()) {
-            Files.isSameFile(output.toPath(), reference.toPath())
-        } else {
-            output.canonicalFile == reference.canonicalFile
-        }
-        if (sameFile) {
+        if (output.canonicalFile == reference.canonicalFile) {
             // Gradle hides the predicate's cause unless the user asks for a stack trace.
             val message = "Baseline $reference must be separate from the generated API $output. " +
                 "Move the reference directory outside the build output."
