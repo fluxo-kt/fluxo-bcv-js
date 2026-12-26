@@ -24,26 +24,33 @@ if (unknown.length > 0) {
   process.exit(2)
 }
 
-const jdk17 = Bun.spawnSync([`${root}/checks/jdk17`], { stderr: 'inherit' })
-if (!jdk17.success) process.exit(1)
-
 const failed: string[] = []
 for (const { lane, dir, run } of lanes.filter((l) => asked.length === 0 || asked.includes(l.lane))) {
   console.log(`Running ${lane} in ${dir}`)
   const started = performance.now()
+  const env = { ...process.env }
+  if (run.includes('$JDK17')) {
+    const jdk17 = Bun.spawnSync([`${root}/checks/jdk17`], { stderr: 'inherit' })
+    if (!jdk17.success) {
+      failed.push(lane)
+      continue
+    }
+    env.JDK17 = jdk17.stdout.toString().trim()
+  }
   // `--scan` would upload the build to a public server; GitHub runs `shell: bash` with these flags.
   const child = Bun.spawn(['bash', '-eo', 'pipefail', '-c', `exec 2>&1; ${run.replaceAll(' --scan', '')}`], {
     cwd: `${root}/${dir}`,
-    env: { ...process.env, JDK17: jdk17.stdout.toString().trim() },
+    env,
     stdout: 'pipe',
   })
   const output = await new Response(child.stdout).text()
-  const ok = (await child.exited) === 0
-  if (!ok) {
-    failed.push(lane)
-    console.error(output)
-  }
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${lane} (${Math.round((performance.now() - started) / 1000)} s)`)
+  const passed = (await child.exited) === 0
+  const seconds = (performance.now() - started) / 1000
+  // Judge elapsed time after exit so a slow failure keeps its original diagnostic.
+  if (!passed) console.error(output)
+  if (!passed || seconds > 300) failed.push(lane)
+  const result = !passed ? 'FAIL' : seconds > 300 ? 'OVER 5 min' : seconds > 240 ? 'WARN' : 'ok'
+  console.log(`${result} ${lane} (${seconds.toFixed(2)} s)`)
 }
 
 if (failed.length > 0) {

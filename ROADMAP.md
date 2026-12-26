@@ -8,8 +8,6 @@ baselines and the Java DSL. Publication and downstream adoption are separate dec
 
 ## Local checks
 
-- Charge setup to each lane and reject slow passes. Keep CI hang limits separate.
-  Edits: `checks/all.ts`, `.github/workflows/build.yml`.
 - Share one fresh publication among independent consumers. Keep source builds
   serialized where outputs overlap. Preserve each failure assertion, cache replay
   and direct baseline refresh. Edits: `checks/{dual,isolated}/sweep`,
