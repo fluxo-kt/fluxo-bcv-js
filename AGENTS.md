@@ -300,7 +300,9 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   in `build/api`. A single-file BCV dump needs no TS producer or deletion.
   Keep focused JVM commands independent there. Embedded mode always uses
   `DirConfig.TARGET_DIR` and bypasses cleanup.
-- **Root BCV** — test the child itself in `checks/dual/sweep`. A trigger line
+- **Root BCV** — keep `checks/root-bcv` separate so both builds in
+  `checks/dual/sweep` can run concurrently without sharing Gradle state.
+  Test the child itself. A trigger line
   alone misses absent tasks. Read the local extension or the one BCV binds
   to a JVM or KLIB producer. BCV 0.14 can disable the JVM dump without JVM
   sources and lacks KLIB producers, so keep the legacy root settings path.

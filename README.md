@@ -61,9 +61,9 @@ With **1.3.3**, apply both plugins in each module you check. Move BCV from the
 root if needed. Applying BCV twice fails the build.
 
 **Unreleased** — With root-applied BCV, apply Fluxo in each
-[child module](checks/dual/child/build.gradle.kts). Fluxo follows BCV's dump
+[child module](checks/root-bcv/child/build.gradle.kts). Fluxo follows BCV's dump
 directory and opt-outs even when KLIB validation is off. For BCV before 0.15,
-apply Fluxo at the [root](checks/dual/root-bcv.gradle.kts) too so JS-only
+apply Fluxo at the [root](checks/root-bcv/build.gradle.kts) too so JS-only
 children receive those settings without a JVM task. Review the first
 `:child:apiDump` before committing new baselines. For Isolated Projects,
 keep both plugins local to the module or use embedded validation.

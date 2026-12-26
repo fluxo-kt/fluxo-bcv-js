@@ -6,6 +6,12 @@
 Keep one validator and one baseline location per module. Preserve existing
 baselines and the Java DSL. Publication and downstream adoption are separate decisions.
 
+## Dual sweep
+
+- Give the root BCV build its own project cache and outputs. Share settings,
+  fixture sources and publication. Join both results in the same timed lane.
+  Edits: `checks/dual`, `checks/root-bcv`.
+
 ## Release dependencies
 
 - Release this plugin before updating the pin in fluxo-kmp-conf. Its users
