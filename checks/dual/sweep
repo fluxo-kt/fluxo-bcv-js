@@ -102,10 +102,9 @@ echo "ok: JS, Wasm and JVM comparisons rejected drift"
 
 # A JS name containing 'wasi' must still have tasks. Read a new baseline in the
 # same invocation that writes it, then prove a missing baseline fails on its own.
-fresh="-PfreshBaselines=$(cd "$BACKUP" && { pwd -W 2>/dev/null || pwd; })"
-gradle wasInTsApiDump wasInTsApiCheck -PcustomTarget "$fresh" || fail "first dump and check failed"
+custom=(-PcustomTarget "-PfreshBaselines=$(cd "$BACKUP" && { pwd -W 2>/dev/null || pwd; })")
+gradle wasInTsApiDump wasInTsApiCheck "${custom[@]}" || fail "first dump and check failed"
 test -s "$BACKUP/wasInTs/check-dual.wasInJs.d.ts" || fail "custom JS baseline missing"
-custom=(-PcustomTarget "$fresh" --no-build-cache)
 # A hard link observes file replacement without relying on timestamp resolution.
 ln "$BACKUP/wasInTs/check-dual.wasInJs.d.ts" "$BACKUP/original"
 gradle wasInTsApiDump --rerun "${custom[@]}" || fail "repeat dump"
@@ -138,9 +137,7 @@ unlink "$cleanDump"
 : > "$empty"
 # The JS baseline is empty and the Wasm baseline is absent. Require both
 # failures so one broken comparison cannot hide the other.
-# Restore the original compilation from cache if available. Only removal and
-# the clean empty build need an uncached producer to expose stale declarations.
-if gradle wasInTsApiCheck wasmTsApiCheck --continue -PcustomTarget "$fresh"; then
+if gradle wasInTsApiCheck wasmTsApiCheck --continue "${custom[@]}"; then
   fail "accepted a new export and a missing baseline"
 fi
 has "+export declare function addOne" || fail "restoring the first export must produce a diff"

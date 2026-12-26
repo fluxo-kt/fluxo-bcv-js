@@ -75,6 +75,16 @@ kotlin {
     }
 }
 
+if (noExports) {
+    // Restoring an empty directory from cache would erase stale declarations
+    // without exercising cleanup. Compilation and linking can still be reused.
+    afterEvaluate {
+        tasks.named("${jsTarget}ProductionExecutableGenerateTypeScriptDefinitions") {
+            outputs.doNotCacheIf("Exercise last-export removal") { true }
+        }
+    }
+}
+
 // Path-selection knob — defaults to AUTO (Property unset = null = AUTO
 // branch in the trigger). CI overrides via `-PpreferEmbedded=true|false`
 // to exercise the explicit branches.
