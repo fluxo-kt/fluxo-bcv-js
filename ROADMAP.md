@@ -6,6 +6,13 @@
 Keep one validator and one baseline location per module. Preserve existing
 baselines and the Java DSL. Publication and downstream adoption are separate decisions.
 
+## Baseline protection on configuration cache reuse
+
+- Replace an existing output with a hard link between identical invocations.
+  Require cache reuse, rejection and intact reference bytes. Edits: `checks/dual/sweep`.
+- Keep the two file providers independent. Validate their current identity
+  before Gradle can reuse or write the output. Edits: `ConfigureTsApiTasks.kt`.
+
 ## Release dependencies
 
 - Release this plugin before updating the pin in fluxo-kmp-conf. Its users

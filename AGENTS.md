@@ -267,6 +267,10 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 **fluxo-kmp-conf hard-codes this plugin's version for its own users** (`fluxo-bcv-js` in its catalog): they get a release of this plugin only through a fluxo-kmp-conf release made after it, so when both are due, this one goes first and fluxo-kmp-conf raises its pin.
 
 ## Surprises & gotchas (read before debugging)
+- **Check file identity at execution.** Gradle can cache a provider's result
+  while two existing paths become hard links. In `checks/dual/sweep`, require
+  cache reuse, a rejected collision and unchanged baseline bytes. Keep the
+  uncached rows for the configuration-time trigger line.
 - **Test the collector with a matching previous output and the check with no baseline.**
   Logging a collection error and returning lets Gradle reuse stale output.
   Kotlin 2.5 can itself leave stale declarations on the last export's removal.
