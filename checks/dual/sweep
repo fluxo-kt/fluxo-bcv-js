@@ -42,26 +42,25 @@ assert_line_once() {
     fail "'$1': expected exactly one validator selection: $expected"
 }
 
-assert_mode() {  # $1=gradle args  $2=trigger  $3=preferEmbedded label  $4=js dir  $5=wasm dir
-  # `${1:+"$1"}`: no argument for AUTO's "" (a quoted empty string would reach
-  # Gradle as a task name), one word otherwise. No `--rerun-tasks`: each
-  # baseline is an input of the cacheable compare task, so drift in either
-  # layout reruns it; forcing a rebuild of everything only multiplied the cost.
-  gradle apiCheck "-PexpectedJsDir=$4" "-PexpectedWasmDir=$5" ${1:+"$1"} ||
-    fail "checks/dual failed for '$1'"
-  assert_line_once "$1" "$2" "$3"
+assert_mode() {
+  local preference=$1 trigger=$2 js=$3 wasm=$4
+  # The fixture leaves the extension unset for auto. Baseline changes already
+  # invalidate comparisons, so leave the compiler and linker cacheable.
+  gradle apiCheck "-PpreferEmbedded=$preference" "-PexpectedJsDir=$js" "-PexpectedWasmDir=$wasm" ||
+    fail "apiCheck failed for preferEmbedded=$preference"
+  assert_line_once "$preference" "$trigger" "$preference"
   # Registration alone passes even if the umbrella loses a dependency.
   for task in tsApiCheck wasmTsApiCheck; do
     grep -Eq "^> Task :$task( UP-TO-DATE| FROM-CACHE)?$" <<<"$OUT" ||
-      fail "'$1': apiCheck missed $task"
+      fail "preferEmbedded=$preference: apiCheck missed $task"
   done
-  echo "ok: '$1' -> trigger=$2, baselines in $4 and $5"
+  echo "ok: $preference -> trigger=$trigger, baselines in $js and $wasm"
 }
 
 check_module() (
-assert_mode "" embedded auto api/ts api/wasmTs
-assert_mode "-PpreferEmbedded=true" embedded true api/ts api/wasmTs
-assert_mode "-PpreferEmbedded=false" external false api api
+assert_mode auto embedded api/ts api/wasmTs
+assert_mode true embedded api/ts api/wasmTs
+assert_mode false external api api
 
 # A single-file JVM validator owns neither the JS nor the Wasm output.
 gradle jvmApiDump jvmApiCheck --dry-run -PexternalOnly || fail "focused JVM graph"
@@ -150,9 +149,7 @@ echo "ok: custom JS target and first baseline"
 )
 
 assert_legacy_fallback() {
-  local preference=""
-  if [[ $1 != auto ]]; then preference="-PpreferEmbedded=$1"; fi
-  gradle help -PbcvVersion=0.14.0 ${preference:+"$preference"} || fail "BCV 0.14 ($1) run failed"
+  gradle help -PbcvVersion=0.14.0 "-PpreferEmbedded=$1" || fail "BCV 0.14 ($1) run failed"
   assert_line_once "BCV 0.14 $1" external "$1"
   has "embedded mode skipped: the external BCV plugin is older than 0.15" ||
     fail "BCV 0.14 ($1): no warning for the refused embedded mode"

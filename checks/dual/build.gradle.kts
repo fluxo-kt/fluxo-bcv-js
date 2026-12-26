@@ -85,24 +85,16 @@ if (noExports) {
     }
 }
 
-// Path-selection knob — defaults to AUTO (Property unset = null = AUTO
-// branch in the trigger). CI overrides via `-PpreferEmbedded=true|false`
-// to exercise the explicit branches.
-// Embedded mode must ignore BCV's opt-outs. BCV is switched off exactly when
-// embedded mode is asked for, so the `.d.ts` tasks vanish (and the sweep
-// fails) if the plugin still obeyed BCV there.
+// Leave AUTO unset so the plugin supplies its real default.
+val preference = providers.gradleProperty("preferEmbedded").orNull?.toBooleanStrictOrNull()
 apiValidation {
-    validationDisabled = project.findProperty("preferEmbedded")?.toString() == "true"
+    // Explicit embedded mode must still check declarations when BCV opts out.
+    validationDisabled = preference == true
 }
 
 fluxoBcvTs {
     if (project.hasProperty("wireAbi")) wireToKgpAbi.set(true)
-    when (project.findProperty("preferEmbedded")?.toString()) {
-        "true" -> preferEmbedded.set(true)
-        "false" -> preferEmbedded.set(false)
-        // null / "auto" / "" → leave unset (AUTO).
-        else -> { }
-    }
+    preference?.let { preferEmbedded.set(it) }
 }
 
 // Keep the real producers and change only what reaches the two collectors. A stale
