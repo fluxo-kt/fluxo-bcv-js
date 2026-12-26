@@ -80,11 +80,6 @@ kotlin {
 // fails) if the plugin still obeyed BCV there.
 apiValidation {
     validationDisabled = project.findProperty("preferEmbedded")?.toString() == "true"
-    if (project.hasProperty("rootBcv") || project.hasProperty("androidKmp")) {
-        apiDumpDirectory = "build/signatures"
-        if (project.hasProperty("ignoreChild")) ignoredProjects.add("child")
-        if (project.hasProperty("disableChild")) validationDisabled = true
-    }
 }
 
 fluxoBcvTs {

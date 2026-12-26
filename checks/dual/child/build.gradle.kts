@@ -19,7 +19,7 @@ kotlin {
     }
 }
 
-// Inspect the child, since the root emits its own successful lifecycle line.
+// Check the actual child tasks. A trigger line alone cannot prove they exist.
 afterEvaluate {
     val external = project.hasProperty("externalOnly") || project.hasProperty("bcvVersion")
     val disabled = project.hasProperty("ignoreChild") || project.hasProperty("disableChild")

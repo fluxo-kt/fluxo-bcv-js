@@ -1,4 +1,4 @@
-// External BCV drives; one JVM target, so the shared-directory cleaner wiring runs too.
+// External BCV drives a shared directory with a single-file JVM dump.
 plugins {
     kotlin("multiplatform")
     id("org.jetbrains.kotlinx.binary-compatibility-validator")

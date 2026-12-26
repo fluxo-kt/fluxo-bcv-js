@@ -23,5 +23,8 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "check-dual"
-if (providers.gradleProperty("rootBcv").isPresent) include("child")
+if (providers.gradleProperty("rootBcv").isPresent) {
+    rootProject.buildFileName = "root-bcv.gradle.kts"
+    include("child")
+}
 if (providers.gradleProperty("androidKmp").isPresent) include("mobile")
