@@ -5,6 +5,12 @@
 
 Highest consequence first.
 
+- **Dump an empty API as an empty file on Kotlin 2.5.** KGP 2.5.0 writes no declarations for a target that
+  exports nothing (2.4 wrote a two-line prelude), so `tsApiCheck` fails on every clean build of such a module;
+  fluxo-io carries a bridge for it in `fluxo-io-rad/build.gradle.kts`. When the dedicated generation task ran and
+  produced no file, the API is empty: write an empty dump. Fail only when no task produces declarations at all.
+  KGP's task is cacheable but never clears its folder, so removing the last export keeps the old file, which the
+  build cache then stores for the clean inputs. Needs a cell without exports, run from a clean folder.
 - Remove `@Incubating` from `FluxoBcvTsExtension` in 1.4.0. 1.2.0 and 1.3.0
   each changed what `preferEmbedded` does, and the promise waits for a
   release that does not; another such change moves it again.
