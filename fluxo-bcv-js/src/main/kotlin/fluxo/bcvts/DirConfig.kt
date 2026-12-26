@@ -34,6 +34,7 @@ internal class LegacyBcvSync(tasks: TaskContainer, target: String) {
     val build = tasks.named(apiTaskName(target, SUFFIX_BUILD))
     val dump = tasks.named(apiTaskName(target, SUFFIX_DUMP))
     val check = tasks.named(apiTaskName(target, SUFFIX_CHECK))
+
     // A module without a TS producer has no generated files to clean.
     val cleaner by lazy {
         tasks.maybeRegister(check.name + "TsCompatCleaner").also { cleanup ->

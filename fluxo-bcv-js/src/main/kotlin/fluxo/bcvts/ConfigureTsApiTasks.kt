@@ -151,6 +151,7 @@ internal fun Project.configureTsApiTasks(bcv: ExternalBcv?) {
             }
 
             bcv.syncsTree -> DirConfig.COMMON(LegacyBcvSync(tasks, single))
+
             else -> DirConfig.COMMON()
         }
     }
