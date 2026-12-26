@@ -30,11 +30,13 @@ klib.api baseline the cell deliberately does not commit, and a plain run of
 - `checks/dual/` — both validators active; `checks/dual/sweep` (CI's dual
   lane) runs `-PpreferEmbedded={auto,true,false}` and asserts the lifecycle
   line plus the baseline layout (`api/` external, `api/ts/` embedded). It also
-  changes source exports to force JVM and TS diffs, and runs configuration-only rows for setups no cell builds: BCV 0.14
-  (`-PbcvVersion`), Kotlin 2.3 (`-PkotlinVersion`), via overrides in its
-  `settings.gradle.kts`, and external BCV without `abiValidation { }`
-  (`-PexternalOnly`), which must stay external because the both-active
+  changes source exports to force JVM and TS diffs. External BCV without
+  `abiValidation { }` (`-PexternalOnly`) must stay external, because the both-active
   default would otherwise move its baselines. Keep new contract checks in the sweep.
+- `checks/root-bcv/` — BCV applied only to the root project, run by the same
+  sweep beside `dual`. It also takes the configuration-only rows for setups no cell
+  builds, BCV 0.14 (`-PbcvVersion`) and Kotlin 2.3 (`-PkotlinVersion`), via
+  overrides in the `settings.gradle.kts` it shares with `dual`.
 - `checks/js-only/` — floor smoke (`bcvMin`, `kotlinMin`, legacy
   `kotlin("js")` plugin, the Gradle 7.6.x floor on JDK 17). Gradle 7.6 cannot
   build the plugin (KGP 2.x, plugin-publish 2.x), so this cell resolves the

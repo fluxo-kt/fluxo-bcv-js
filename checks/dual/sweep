@@ -7,8 +7,8 @@
 #    layout (`api/`), embedded mode the per-target layout (`api/ts/`,
 #    `api/wasmTs/`). Both layouts hold byte-identical baselines, so apiCheck alone
 #    passes either way and cannot tell whether preferEmbedded switched the layout.
-# Change real exports to catch skipped comparisons. Check validator selection
-# separately where only configuration is needed.
+# Change real exports to catch skipped comparisons. checks/root-bcv covers BCV applied
+# to the root project, and validator selection where only configuration is needed.
 # Used by CI (build.yml), so CI and local runs share the same assertions.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -144,29 +144,8 @@ assert_legacy_fallback() {
     fail "BCV 0.14 ($1): no warning for the refused embedded mode"
 }
 
-check_versions() (
-# Share the dual build scripts via symlinks. These help runs need no sources
-# and must never lock the compilation workspace or write its reports.
-cd ../dual-config
-
-# The root-applied row covers AUTO and the child's actual baseline location.
-assert_legacy_fallback true
-echo "ok: BCV 0.14 refuses embedded mode with a warning"
-
-# Asking for a validator that is not active must use the other one and say so. The kgp-only
-# lane covers the opposite case, since this script always applies external BCV.
-gradle help -PexternalOnly -PpreferEmbedded=true || fail "external-only (true) run failed"
-assert_line_once "external-only true" external true
-has "abiValidation is not enabled" || fail "no reason given for the fallback to external BCV"
-echo "ok: an unsatisfiable preference falls back to external BCV with a reason"
-
-# Kotlin 2.3 registers checkKotlinAbi in every project, so its embedded state
-# must come from the `enabled` flag. The middle lane covers the flag switched on.
-gradle help -PkotlinVersion=2.3.21 || fail "Kotlin 2.3 run failed"
-assert_line_once "Kotlin 2.3" external auto
-echo "ok: Kotlin 2.3 embedded detection follows the enabled flag"
-)
-
+# The `help` rows only configure. They live here because this build finishes well before
+# check_module, whose folder they would lock. The child's script asserts its baseline path.
 check_children() (
 cd ../root-bcv
 # Only the root applies BCV. A root trigger line proves nothing about its child.
@@ -193,8 +172,24 @@ gradle -PdisableChild help || fail "embedded mode obeyed BCV opt-outs"
 # With abiValidation on in the child, only the preference can select the root BCV's layout.
 gradle -PpreferEmbedded=false help || fail "the child ignored a preference for root BCV"
 assert_line_once "root BCV false" external false
-assert_legacy_fallback auto
 echo "ok: root BCV custom path, opt-outs and embedded selection"
+
+assert_legacy_fallback auto
+assert_legacy_fallback true
+echo "ok: BCV 0.14 refuses embedded mode with a warning"
+
+# Asking for a validator that is not active must use the other one and say so. The kgp-only
+# lane covers the opposite case, since this script always applies external BCV.
+gradle help -PexternalOnly -PpreferEmbedded=true || fail "external-only (true) run failed"
+assert_line_once "external-only true" external true
+has "abiValidation is not enabled" || fail "no reason given for the fallback to external BCV"
+echo "ok: an unsatisfiable preference falls back to external BCV with a reason"
+
+# Kotlin 2.3 registers checkKotlinAbi in every project, so its embedded state
+# must come from the `enabled` flag. The middle lane covers the flag switched on.
+gradle help -PkotlinVersion=2.3.21 || fail "Kotlin 2.3 run failed"
+assert_line_once "Kotlin 2.3" external auto
+echo "ok: Kotlin 2.3 embedded detection follows the enabled flag"
 )
 
 # Each build owns its cache and outputs. A failed branch must still join its sibling.
@@ -202,6 +197,5 @@ check_module &
 module=$!
 trap 'wait "$module"' EXIT
 check_children
-check_versions
 trap - EXIT
 wait "$module"

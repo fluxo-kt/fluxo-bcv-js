@@ -1,1 +1,0 @@
-../dual/settings.gradle.kts

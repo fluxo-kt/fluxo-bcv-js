@@ -1,1 +1,0 @@
-../dual/build.gradle.kts

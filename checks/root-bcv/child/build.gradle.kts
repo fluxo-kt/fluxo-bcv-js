@@ -25,7 +25,9 @@ val preference = providers.gradleProperty("preferEmbedded").orNull?.toBooleanStr
 preference?.let { fluxoBcvTs { preferEmbedded.set(it) } }
 
 // A root trigger line says nothing about the child's opt-outs or baseline.
-val external = hasProperty("externalOnly") || hasProperty("bcvVersion") || preference == false
+// `kotlinVersion` is 2.3, where the empty `abiValidation { }` above leaves validation off.
+val external = preference == false ||
+    listOf("externalOnly", "bcvVersion", "kotlinVersion").any(::hasProperty)
 if (external && (hasProperty("ignoreChild") || hasProperty("disableChild"))) {
     afterEvaluate {
         check("tsApiCheck" !in tasks.names && "tsApiDump" !in tasks.names)
