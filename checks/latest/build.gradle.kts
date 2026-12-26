@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     kotlin("multiplatform") version libs.versions.kotlinLatest
     id("org.jetbrains.kotlinx.binary-compatibility-validator") version libs.versions.bcvLatest
@@ -68,6 +70,27 @@ apiValidation {
 // tasks explicitly so a silently skipped target fails task-graph resolution
 // ("Task with path '…' not found") instead of passing on nothing.
 tasks.named("check") { dependsOn("tsApiCheck", "wasmTsApiCheck") }
+
+// Follow the package's own types entry. A correct compiler dump alone cannot
+// catch KGP staging the wrong binary, omitting the file or changing its suffix.
+for ((target, platform) in mapOf("js" to "js", "wasmJs" to "wasm")) {
+    val manifest = layout.buildDirectory.file("$platform/packages/$name/package.json")
+    val baseline = file("api/$name.$target.d.ts")
+    val parity = tasks.register("check${target.replaceFirstChar { it.uppercase() }}PackageTypes") {
+        dependsOn("${target}ProductionLibraryCompileSync", "${target}PackageJson")
+        inputs.files(manifest, baseline)
+        doLast {
+            val json = manifest.get().asFile
+            val types = (JsonSlurper().parse(json) as Map<*, *>)["types"]
+            check(types is String && types.isNotBlank()) { "Missing types in $json" }
+            val declaration = json.resolveSibling(types)
+            check(declaration.readLines().dropLastWhile { it.isBlank() } == baseline.readLines()) {
+                "$declaration differs from $baseline"
+            }
+        }
+    }
+    tasks.named("check") { dependsOn(parity) }
+}
 
 // Library first: with both binaries declared, the `.d.ts` tasks must link only the
 // library. A wrong pick passes every baseline (both emit the same declarations),
