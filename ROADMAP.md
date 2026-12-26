@@ -3,7 +3,19 @@
 <details>
   <summary>Show</summary>
 
-Highest consequence first.
+Keep one validator and one baseline location per module. Preserve existing
+baselines and the Java DSL. Publication and downstream adoption are separate decisions.
+
+## Consumer coverage
+
+- Support root-applied BCV without reading another project's model. Check
+  custom paths, opt-outs, embedded selection and protection against old BCV
+  deleting baselines in a real child module.
+- Exercise Android KMP plus JS without an Android BCV task. Require the JS
+  check to run and reject drift.
+- Compare staged package declarations with the checked API where KGP stages them.
+
+## Release dependencies
 
 - When fluxo-io adopts a release with empty JS dumps, remove its `tsApiBuild`
   bridge in `fluxo-io-rad/build.gradle.kts` and check its empty baseline from
@@ -11,24 +23,13 @@ Highest consequence first.
 - Remove `@Incubating` from `FluxoBcvTsExtension` in 1.4.0. 1.2.0 and 1.3.0
   each changed what `preferEmbedded` does, and the promise waits for a
   release that does not; another such change moves it again.
-- AGP Kotlin Multiplatform Android target lane: a single BCV-platform target
-  without BCV tasks must not fail configuration (`androidApiBuild` not
-  found). Covered only by code today; a lane costs an Android SDK in CI.
-- Support BCV applied only to the root project (BCV's documented layout):
-  today the plugin sees BCV only where it is applied, so such subprojects get
-  embedded mode or nothing. Supporting it means detecting BCV through the
-  ancestors' extension and extending the BCV < 0.15 refusal there too (that
-  BCV's root-configured `apiDump` would still delete per-target baselines);
-  needs a multi-project cell. A module can detect it without looking at another
-  project: root-applied BCV creates its `apiCheck` task in each Kotlin module. Read
-  the ancestor's extension only then, which costs Isolated Projects nothing,
-  because BCV 0.18.2 applied to the root already fails there without this
-  plugin. Cost to users: such builds pass today with an error message and
-  would fail after an upgrade until `apiDump` creates their baselines.
+
+## Conditional ideas
+
 - Pull requests for
-  - ★4000 https://github.com/square/wire
-  - ★49 https://github.com/DrewCarlson/mobius.kt
-  - ★23 https://github.com/Liftric/cognito-idp
+  - https://github.com/square/wire
+  - https://github.com/DrewCarlson/mobius.kt
+  - https://github.com/Liftric/cognito-idp
   - https://github.com/search?q=binaries.executable+path%3A*.kts&type=code&ref=opensearch
 - Idea, blocked: check the dumped Wasm-JS declarations against the linked
   binary. The plugin trusts the `.d.ts` the compiler emits, so a compiler
