@@ -20,8 +20,12 @@ kotlin {
     }
 }
 
+// The root's BCV must satisfy a preference for external BCV, as a local one does.
+val preference = providers.gradleProperty("preferEmbedded").orNull?.toBooleanStrictOrNull()
+preference?.let { fluxoBcvTs { preferEmbedded.set(it) } }
+
 // A root trigger line says nothing about the child's opt-outs or baseline.
-val external = hasProperty("externalOnly") || hasProperty("bcvVersion")
+val external = hasProperty("externalOnly") || hasProperty("bcvVersion") || preference == false
 if (external && (hasProperty("ignoreChild") || hasProperty("disableChild"))) {
     afterEvaluate {
         check("tsApiCheck" !in tasks.names && "tsApiDump" !in tasks.names)
