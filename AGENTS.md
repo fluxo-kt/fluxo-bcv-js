@@ -97,7 +97,9 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   another project from the plugin (`rootProject`, `parent`, `allprojects`; use
   `rootDir` for the root folder). When red, first check whether the violation
   names our plugin: Kotlin's own JS support is a preview (KT-80311).
-- Every cell but `js-only` and `isolated` `includeBuild("../../")`s the root build.
+- Use `checks/dual/sweep` for dual validation. Resolve a fresh local publication
+  once per sweep to avoid rebuilding the composite for each case. Direct
+  Gradle calls still include the source for baseline refreshes.
 - **`checks/{latest,dual,kgp-only,isolated}` symlink `gradle`/`gradlew`/`gradlew.bat`
   → their `../../` root copies** (they run root's Gradle, so they share its
   wrapper — no committed jar of their own); `js-only` and `middle` pin
@@ -160,7 +162,9 @@ the matrix cells fail with errors that look like plugin defects (an older
 Kotlin cannot parse the JDK's version string, BCV cannot read the class
 files). `js-only` needs 17, see **JDKs**.
 **Changed anything in `fluxo-bcv-js/src/main`, even one line? It is done only when
-`bun checks/all.ts` is green.** `./gradlew check` builds against ONE Kotlin, BCV
+`bun checks/all.ts` is green.** Local lanes include setup time. Investigate
+warnings over four minutes and fix runs over five before accepting a result.
+`./gradlew check` builds against ONE Kotlin, BCV
 and Gradle, so it cannot see a break in the range this plugin promises.
 ```sh
 bun checks/all.ts                # every CI lane: root + all version cells
