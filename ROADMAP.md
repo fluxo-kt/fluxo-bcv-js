@@ -6,14 +6,6 @@
 Keep one validator and one baseline location per module. Preserve existing
 baselines and the Java DSL. Publication and downstream adoption are separate decisions.
 
-## Baseline protection
-
-- Reject a reference that aliases its generated file before writing. Commit
-  a changed baseline only after the replacement is ready.
-- Separate layout from cleanup. Require focused JVM tasks to leave TS alone
-  on single-file BCV and preserve the old directory-sync ordering.
-- Verify root BCV with Fluxo applied only in children and fresh baselines.
-
 ## Release dependencies
 
 - Release this plugin before updating the pin in fluxo-kmp-conf. Its users

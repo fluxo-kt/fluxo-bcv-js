@@ -17,6 +17,12 @@
 - Missing inputs and ambiguous declaration files fail collection instead of
   reusing stale output or taking the first path.
 - A check can read a new baseline written in the same Gradle invocation.
+- `apiCheck` rejects a TypeScript baseline that points to the generated file.
+  Otherwise a changed API could pass by comparing the file with itself.
+- `apiDump` leaves identical TypeScript baselines untouched. It replaces each
+  changed file atomically and fails if the filesystem cannot do so.
+- `jvmApiCheck` and `jvmApiDump` skip TypeScript work when BCV writes a single
+  JVM file. Older BCV versions that sync the whole directory still need it.
 - JS targets whose names contain `wasi` now get TypeScript checks. Wasm targets
   use the backend reported by Kotlin when available.
 
