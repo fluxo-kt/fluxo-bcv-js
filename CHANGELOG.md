@@ -5,6 +5,11 @@
 
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
+### Added
+- Modules with a BCV JVM dump task can use root-applied BCV. Run the module's
+  `apiDump` and review any new TypeScript baselines before enabling CI checks.
+  Modules without that task can share the [root settings](README.md#how-to-use).
+
 ### Fixed
 - Removing the last JS export on Kotlin 2.5 now produces an empty baseline and
   a reviewable diff. Switching module formats no longer leaves the previous

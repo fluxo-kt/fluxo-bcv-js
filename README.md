@@ -57,7 +57,19 @@ Compatibility tested with:
 
 [![Gradle Plugin Portal][badge-plugin]][plugin]
 
-Apply both plugins in each module you check. The BCV setup guide applies BCV to the root project instead: move it from there, because TypeScript checks stay off with BCV on the root alone, and BCV fails the build when applied in both places.
+With **1.3.3**, apply both plugins in each module you check. Move BCV from the
+root if needed. Applying BCV twice fails the build.
+
+**Unreleased** — If BCV already runs at the root, apply only the Fluxo plugin
+in the [child module](checks/dual/child/build.gradle.kts). Fluxo follows the
+child's BCV JVM dump location and enabled flag. Review and commit the first
+`:child:apiDump` if that module previously skipped TypeScript checks.
+
+Without a JVM dump task, or if old BCV disables it because there are no JVM
+sources, share the settings explicitly in the [root build](checks/dual/build.gradle.kts)
+with `project(":mobile").extensions.add("apiValidation", apiValidation)`.
+Replace `:mobile` with your module path. For Isolated Projects, keep both
+plugins local to the module or use embedded validation.
 
 ```kotlin
 // in the `build.gradle.kts` of the target module.
@@ -129,7 +141,11 @@ The selected mode decides where `.d.ts` baselines live and which opt-outs apply:
 - **external** — BCV's `apiDumpDirectory` and layout (`api/` unless there are several JVM/Android targets, then per target), and BCV's `ignoredProjects` / `validationDisabled`.
 - **embedded** — KGP's `abiValidation { referenceDumpDir }` (default `api/`), always per target (`api/ts/`, `api/wasmTs/`); BCV's opt-outs do not apply.
 
-Switching a project to embedded mode, including by upgrading to 1.3.0 with both validators active, therefore moves its baselines: run `./gradlew apiDump` once, commit the new files and delete the old `.d.ts` ones. External mode needs the BCV plugin [applied in the module, not on the root project](#how-to-use). With an external BCV older than 0.15, embedded mode is refused with a warning, because that BCV's `apiDump` syncs the whole dump directory and would delete them.
+Switching to embedded mode changes where checks look for baselines. This also
+happens when upgrading to 1.3.0 with both validators active. Review the files
+from `./gradlew apiDump` before retiring old baselines. External BCV versions
+before 0.15 sync the whole dump directory and could delete per-target files,
+so Fluxo refuses embedded mode with a warning when it detects one.
 
 ```kotlin
 // in the `build.gradle.kts` of the target module.
