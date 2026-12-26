@@ -295,8 +295,8 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   by name): look there first when a `.d.ts` comes out empty or wrong.
 - **Legacy JVM dump** — exclude declarations from the Sync source and preserve
   them at the destination. Exclusion alone lets Sync delete them. Preservation
-  alone lets it overwrite them. Test both with different source and baseline
-  contents and a nested baseline absent from the source.
+  alone lets it overwrite them. Require a stale JVM baseline to change while
+  conflicting and nested TS baselines survive. A skipped dump passes otherwise.
 - **Legacy JVM check** — preserve
   `mustRunAfter(bcvCheckCleaner/bcvBuild/bcvCheck)` or BCV ≤ 0.14's
   `jvmApiCheck` fails with "Expected a single file …" once a `.d.ts` sits
