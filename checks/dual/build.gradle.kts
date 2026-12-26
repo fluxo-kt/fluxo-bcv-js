@@ -22,11 +22,10 @@ plugins {
 
 // On Kotlin 2.4+ an empty `abiValidation { }` block switches validation on
 // (2.4 removed `.enabled`); KGP then creates `:checkKotlinAbi`, which is what
-// the plugin's embedded detection sees. Kotlin 2.2/2.3 need the `enabled` flag,
-// set only by the sweep's Kotlin 2.3 run (`-PabiEnabledFlag`); on 2.4+ its
-// getter throws. `-PexternalOnly` leaves the block out, so the sweep can prove a
-// project without it is not mistaken for embedded (which would move its baselines).
-val abiEnabledFlag = hasProperty("abiEnabledFlag")
+// the plugin's embedded detection sees. On the sweep's Kotlin 2.3 run the same
+// block leaves validation off. `-PexternalOnly` leaves the block out, so the sweep
+// can prove a project without it is not mistaken for embedded (which would move
+// its baselines).
 val freshBaselines = providers.gradleProperty("freshBaselines").orNull?.let { file(it) }
 val jsTarget = if (hasProperty("customTarget")) "wasInJs" else "js"
 val noExports = hasProperty("noExports")
@@ -46,10 +45,6 @@ kotlin {
                 // This script also compiles on 2.3, before the top-level getter existed.
                 val dir = javaClass.getMethod("getReferenceDumpDir").invoke(this)
                 (dir as DirectoryProperty).set(freshBaselines)
-            }
-            if (abiEnabledFlag) {
-                @Suppress("DEPRECATION_ERROR")
-                enabled.set(true)
             }
         }
     }

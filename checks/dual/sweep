@@ -174,12 +174,9 @@ has "abiValidation is not enabled" || fail "no reason given for the fallback to 
 echo "ok: an unsatisfiable preference falls back to external BCV with a reason"
 
 # Kotlin 2.3 registers checkKotlinAbi in every project, so its embedded state
-# must come from the `enabled` flag: off by default, on with -PabiEnabledFlag.
+# must come from the `enabled` flag. The middle lane covers the flag switched on.
 gradle help -PkotlinVersion=2.3.21 || fail "Kotlin 2.3 run failed"
 assert_line_once "Kotlin 2.3" external auto
-gradle help -PkotlinVersion=2.3.21 -PabiEnabledFlag -PpreferEmbedded=true ||
-  fail "Kotlin 2.3 (enabled) run failed"
-assert_line_once "Kotlin 2.3 enabled" embedded true
 echo "ok: Kotlin 2.3 embedded detection follows the enabled flag"
 )
 
