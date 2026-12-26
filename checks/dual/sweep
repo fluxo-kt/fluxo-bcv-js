@@ -126,7 +126,8 @@ echo "ok: external-only project stays external on the default"
 # Only the root applies BCV. A root trigger line proves nothing about its child.
 gradle -ProotBcv -PexternalOnly :child:tsApiDump :child:apiCheck -x :child:jvmApiCheck ||
   fail "root BCV did not check the child's TypeScript API"
-has ":child:tsApiCheck " && grep -Fq 'function addOne' child/build/signatures/child.js.d.ts ||
+has "> Task :child:tsApiCheck" && ! has ":child:tsApiCheck SKIPPED" &&
+  grep -Fq 'function addOne' child/build/signatures/child.js.d.ts ||
   fail "missing child check or custom baseline"
 gradle -ProotBcv -PexternalOnly -PdisableChild help || fail "BCV disabled"
 gradle -ProotBcv -PexternalOnly -PignoreChild help || fail "BCV ignored project"

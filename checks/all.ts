@@ -29,6 +29,7 @@ if (!jdk17.success) process.exit(1)
 
 const failed: string[] = []
 for (const { lane, dir, run } of lanes.filter((l) => asked.length === 0 || asked.includes(l.lane))) {
+  console.log(`Running ${lane} in ${dir}`)
   const started = performance.now()
   // `--scan` would upload the build to a public server; GitHub runs `shell: bash` with these flags.
   const child = Bun.spawn(['bash', '-eo', 'pipefail', '-c', `exec 2>&1; ${run.replaceAll(' --scan', '')}`], {
