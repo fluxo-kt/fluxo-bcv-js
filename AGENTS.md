@@ -40,7 +40,7 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   `doLast` blocks.
 - **Licensed under MITNC 1.1 (`LICENSE`). Adapting code from BCV, KGP or any
   other project? Put its copyright and license in the file header in the same
-  change, as `TargetConfig.kt` does**, or we ship it without the notice its
+  change, as `DeclarationLayout.kt` does**, or we ship it without the notice its
   license requires. `NOTICE` holds BCV's credit and Apache text; the jars carry both files.
 - **Conventional Commits, flat history, `--ff-only` merges.** See
   `CONTRIBUTING.md` for full rules.
@@ -76,7 +76,7 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   and the COMMON cleaner on a BCV that needs it, and `-PembeddedRow` tests
   KGP 2.2/2.3 embedded mode's `legacyDump.referenceDumpDir`.
 - `checks/kgp-only/` — embedded-only path: KGP `abiValidation { }`,
-  NO external BCV. Validates dual-mode trigger + `DirConfig.TARGET_DIR`.
+  NO external BCV. Validates dual-mode trigger + the per-target layout.
 - `checks/dual/` — both validators active; `checks/dual/sweep` (CI's dual
   lane) runs `-PpreferEmbedded={auto,true,false}` and asserts the lifecycle
   line plus the baseline layout (`api/` external, `api/ts/` embedded). It also
@@ -128,10 +128,13 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   KGP-embedded, per `preferEmbedded`, with the BCV < 0.15 safety refusal),
   prints the lifecycle line and passes the chosen BCV settings to `configureTsApiTasks` (null for KGP).
   Logs errors when prerequisites are missing.
-- `ConfigureTsApiTasks.kt` — the brains. Builds task graph, target
-  detection, `DirConfig` selection, BCV `COMMON`-strategy workaround.
-  Embedded mode ignores BCV entirely (`bcv = null`, `TARGET_DIR`, baselines
-  in KGP's `referenceDumpDir`). The lazy wiring FIXME lives in `TsApiValidation.kt`.
+- `ConfigureTsApiTasks.kt` — builds the task graph: finds the targets and
+  registers and orders each one's tasks. The lazy wiring FIXME lives in `TsApiValidation.kt`.
+- `DeclarationLayout.kt` — the only place that decides where declarations and
+  baselines live, and the directory-sync workaround for BCV before 0.15.
+  Embedded mode ignores BCV entirely (`bcv = null`, one directory per target,
+  baselines in KGP's `referenceDumpDir`).
+- `DeclarationProducer.kt` — picks the one Kotlin task whose `.d.ts` is collected.
 - `CompatibilityUtils.kt` — reflective compat shims for KGP/BCV API drift.
   All access wrapped in `safe { }`. Add new shims here, not inline.
 - `KotlinTsApiBuildTask.kt` — collects one `.d.ts` or `.d.mts` from the
@@ -143,8 +146,6 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   `java-diff-utils` unified diff; uses `lines()` (CRLF-safe). Keep the
   baseline path as `@InputFiles` so a missing file reaches the migration hint.
 - `GradleUtils.kt` — `maybeRegister()`, `task<T>()`. Use these.
-- `ValidateKotlinVersion.kt`, `FluxoBcvTsState.kt`, `DirConfig.kt`,
-  `TargetConfig.kt` — small/structural; purpose evident from filename.
 
 ## Tasks the plugin creates
 - `check` must reach `apiCheck` and the target comparisons through the plugin.
@@ -154,7 +155,7 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   `targetTsName` = `ts` for bare `js`; replaces `js`→`Ts` in mixed names;
   else appends `Ts`.
 - Keep `${bcvCheck}TsCompatCleaner` and its ordering for a legacy directory
-  sync in `DirConfig.COMMON`. A shared path alone does not require cleanup.
+  sync (`LegacyBcvSync`). A shared path alone does not require cleanup.
 
 ## Common commands
 Every cell but `js-only` runs its Gradle daemon on **JDK 21** whatever the
@@ -294,7 +295,7 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 - **`afterEvaluate` is required** — KMP target collection isn't ready
   earlier. Code has a `FIXME` to make this lazy; respect it.
 - **`./gradlew apiCheck --info` prints the link task the plugin chose for each
-  target and its candidates** (`ConfigureTsApiTasks.kt` says why it looks them up
+  target and its candidates** (`DeclarationProducer.kt` says why it looks them up
   by name): look there first when a `.d.ts` comes out empty or wrong.
 - **Legacy JVM dump** — exclude declarations from the Sync source and preserve
   them at the destination. Exclusion alone lets Sync delete them. Preservation
@@ -305,7 +306,7 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   `jvmApiCheck` fails with "Expected a single file …" once a `.d.ts` sits
   in `build/api`. A single-file BCV dump needs no TS producer or deletion.
   Keep focused JVM commands independent there. Embedded mode always uses
-  `DirConfig.TARGET_DIR` and bypasses cleanup.
+  one directory per target and bypasses cleanup.
 - **NEVER put a baseline that a check creates beforehand under `build/`.** Before
   a task's first run Gradle deletes everything in its outputs there, so the file
   vanishes on a fresh checkout and it reads as a plugin defect. Baselines outside
@@ -412,8 +413,6 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 - **Reflection failures are silently swallowed by `safe { }`.** If
   something silently no-ops on a new Kotlin/BCV, suspect the compat shim
   first.
-- **`hasGenerateTypeScriptDefinitions`** flag toggles error message in
-  `KotlinTsApiBuildTask`. Don't remove without updating the task.
 - **KGP 2.5+ writes `.d.ts` in `<target><Binary>GenerateTypeScriptDefinitions`,
   not the link task** (`dtsGenerationTaskCompat` says why it is found by
   name). Kotlin 2.5 also reorders class members, so a Kotlin 2.5 bump
