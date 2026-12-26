@@ -118,8 +118,9 @@ internal class ExternalBcv(
 )
 
 /**
- * Root BCV configures JVM tasks locally. Unlike KLIB tasks their enabled
- * flag reflects module opt-outs even with KLIB validation turned off.
+ * Root BCV configures JVM tasks locally. Follow the actual dump, since KLIB
+ * validation has an independent switch. Legacy BCV also disables the JVM
+ * dump without source dirs, so a shared extension takes precedence.
  * @see KotlinApiBuildTask
  */
 private fun Project.inheritedBcvCompat(): ExternalBcv? {
@@ -130,6 +131,13 @@ private fun Project.inheritedBcvCompat(): ExternalBcv? {
     // The dump declares one output in both generations. Sync owns a directory,
     // SyncFile owns one file. Multiple JVM targets add one directory per target.
     val dump = tasks.named(first.removeSuffix("Build") + "Dump").get()
+    if (!dump.enabled && dump is Sync) {
+        logger.warn(
+            "$LIFECYCLE_TAG ${dump.path} is disabled. BCV before 0.15 can do this " +
+                "when JVM sources are absent. Share the root apiValidation extension " +
+                "in $path to apply the module's actual opt-outs.",
+        )
+    }
     val output = dump.outputs.files.singleFile
     val targetDir = if (dump is Sync) output else output.parentFile
     val base = if (targets.size == 1) targetDir else targetDir.parentFile

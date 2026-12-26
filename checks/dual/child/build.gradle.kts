@@ -10,6 +10,9 @@ kotlin {
         binaries.library()
     }
     sourceSets.getByName("commonMain").kotlin.srcDir("../src/commonMain/kotlin")
+    // BCV 0.14 tests JVM source directories during task realization, before
+    // the default hierarchy necessarily connects commonMain to jvmMain.
+    sourceSets.getByName("jvmMain").kotlin.srcDir("../noExports")
     if (!project.hasProperty("externalOnly")) {
         @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
         abiValidation { }

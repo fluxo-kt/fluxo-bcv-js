@@ -64,7 +64,7 @@ internal fun Project.configureTsApiTasks(bcv: ExternalBcv?) {
 
     val useEmbedded = bcv == null
     if (bcv?.enabled == false) {
-        logger.info("{} API checks are disabled for {}", KTS_API, path)
+        logger.info("{} checks are disabled for {}", KTS_API, path)
         return
     }
 
