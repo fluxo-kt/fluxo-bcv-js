@@ -149,9 +149,8 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
 - Per JS/Wasm target: `${targetTsName}ApiBuild`, `…ApiDump`, `…ApiCheck`.
   `targetTsName` = `ts` for bare `js`; replaces `js`→`Ts` in mixed names;
   else appends `Ts`.
-- Special (only in `DirConfig.COMMON`): `${bcvCheck}TsCompatCleaner` —
-  removes the `.d.ts` from buildDir before BCV's `apiCheck`, with
-  `mustRunAfter` ordering. Load-bearing; preserve.
+- Keep `${bcvCheck}TsCompatCleaner` and its ordering for a legacy directory
+  sync in `DirConfig.COMMON`. A shared path alone does not require cleanup.
 
 ## Common commands
 Every cell but `js-only` runs its Gradle daemon on **JDK 21** whatever the
@@ -289,12 +288,12 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 - **`./gradlew apiCheck --info` prints the link task the plugin chose for each
   target and its candidates** (`ConfigureTsApiTasks.kt` says why it looks them up
   by name): look there first when a `.d.ts` comes out empty or wrong.
-- **`DirConfig.COMMON` cleaner ordering** is load-bearing — preserve
+- **Legacy directory sync** — preserve
   `mustRunAfter(bcvCheckCleaner/bcvBuild/bcvCheck)` or BCV ≤ 0.14's
   `jvmApiCheck` fails with "Expected a single file …" once a `.d.ts` sits
-  in `build/api` (BCV 0.18 tolerates it). Embedded mode always selects
-  `DirConfig.TARGET_DIR`, so the cleaner branch is unreachable —
-  this is intentional, do NOT remove the gate at `ConfigureTsApiTasks.kt`.
+  in `build/api`. A single-file BCV dump needs no TS producer or deletion.
+  Keep focused JVM commands independent there. Embedded mode always uses
+  `DirConfig.TARGET_DIR` and bypasses cleanup.
 - **Root BCV** — test the child itself in `checks/dual/sweep`. A trigger line
   alone misses absent tasks. Read the local extension or the one BCV binds
   to a JVM or KLIB producer. BCV 0.14 can disable the JVM dump without JVM
