@@ -134,10 +134,13 @@ has "Reusing configuration cache" && has "must be separate from the generated AP
   cmp "$empty" "$BACKUP/original" || fail "cache replay did not protect the baseline"
 unlink "$cleanDump"
 : > "$empty"
-if gradle wasInTsApiCheck "${custom[@]}"; then fail "first export undetected"; fi
+# The JS baseline is empty and the Wasm baseline is absent. Require both
+# failures so one broken comparison cannot hide the other.
+if gradle wasInTsApiCheck wasmTsApiCheck --continue "${custom[@]}"; then
+  fail "accepted a new export and a missing baseline"
+fi
 has "+export declare function addOne" || fail "restoring the first export must produce a diff"
-if gradle tsApiCheck "$fresh"; then fail "check passed without a baseline"; fi
-has "check-dual.js.d.ts' does not exist" || fail "missing baseline diagnostic lost"
+has "check-dual.wasmJs.d.ts' does not exist" || fail "missing Wasm baseline diagnostic lost"
 echo "ok: custom JS target and first baseline"
 
 # BCV 0.14, the last whose apiDump syncs the whole dump dir: embedded mode must be

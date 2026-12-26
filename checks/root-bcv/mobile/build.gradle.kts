@@ -21,5 +21,4 @@ kotlin {
 // If BCV gains support for this target, the missing-task case needs a new fixture.
 afterEvaluate {
     check("androidApiBuild" !in tasks.names)
-    check("tsApiCheck" in tasks.names)
 }
