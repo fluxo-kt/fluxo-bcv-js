@@ -32,14 +32,18 @@ kotlin {
     }
 }
 
-// BCV ≤ 0.14 fails its check when the build directory holds anything but the JVM
-// API file, and a TypeScript file
-// left there by an earlier `tsApiBuild` survives an UP-TO-DATE `jvmApiBuild`. That
+// BCV ≤ 0.14 expects just the JVM file in its generated API directory.
+// An earlier TS output survives an UP-TO-DATE `jvmApiBuild`. That
 // BCV's kotlinx-metadata cannot read Kotlin 2 class metadata, hence 1.9 output; Kotlin
 // 2.3+ no longer accepts language version 1.9, so the row lives in this 2.2 cell.
 if (hasProperty("bcvVersion")) {
     // Exercise the real directory sync without risking any checked-in baseline.
     apiValidation { apiDumpDirectory = "build/legacy" }
+    // On a clean checkout the JVM sync can finish before the JS link.
+    // Exercise copying a conflicting source even on the first run.
+    tasks.withType<Sync>().configureEach {
+        if (name == "jvmApiDump") shouldRunAfter("tsApiBuild")
+    }
     kotlin.compilerOptions {
         languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_1_9)
         apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_1_9)
