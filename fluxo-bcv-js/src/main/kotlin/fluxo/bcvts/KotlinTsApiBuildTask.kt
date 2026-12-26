@@ -2,9 +2,13 @@
 
 package fluxo.bcvts
 
+import org.gradle.api.Action
 import org.gradle.api.DefaultTask
+import org.gradle.api.Task
 import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.Directory
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
@@ -12,9 +16,36 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import org.gradle.work.NormalizeLineEndings
+import java.io.File
+import java.nio.file.Files
+
+// Kotlin 2.5.0 leaves the previous declaration behind when the last export goes
+// away or the module format changes. Clean only the dedicated generator's own
+// declarations when it actually runs. A separate clean task would invalidate
+// up-to-date outputs, and modifying the link directory could remove other files.
+internal class ClearPreviousDeclarations(private val buildDir: Provider<Directory>) : Action<Task> {
+    override fun execute(task: Task) {
+        val directory = task.outputs.files.singleFile
+        val root = buildDir.get().asFile.canonicalFile
+        val expected = directory.name == "typescript-definitions" &&
+            !Files.isSymbolicLink(directory.toPath()) &&
+            directory.canonicalFile.parentFile.startsWith(root)
+        check(expected) {
+            "Unexpected declaration output for ${task.path}: $directory"
+        }
+        if (directory.exists()) {
+            val outputs = checkNotNull(directory.listFiles()) { "Cannot read $directory" }
+            for (file in outputs) {
+                if (file.isFile && file.isDeclaration()) Files.delete(file.toPath())
+            }
+        }
+    }
+}
+
+private fun File.isDeclaration(): Boolean = SRC_EXTS.any { name.endsWith(it) }
 
 /**
- * Require one declaration file per selected binary and normalise its line endings and
+ * Normalise the selected binary's declaration file, including its line endings and
  * trailing blank lines, so the same API gives the same baseline on every OS and Kotlin.
  *
  * @see kotlinx.validation.KotlinApiBuildTask
@@ -44,7 +75,13 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
 
     @TaskAction
     fun generate() {
-        val files = generatedDefinitions.files
+        val files = generatedDefinitions.asFileTree.files
+        // KGP's dedicated generator leaves an empty directory for a Kotlin module
+        // with no JS exports. Writing zero bytes makes the last removal reviewable.
+        if (files.isEmpty() && generatedDefinitions.files.singleOrNull()?.isDirectory == true) {
+            outputFile.get().asFile.writeText("")
+            return
+        }
         // Returning normally leaves a previous output available to both check and dump.
         check(files.isNotEmpty()) {
             val code = when {
@@ -61,7 +98,7 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
                 "https://kotlinlang.org/docs/whatsnew1820.html#opt-in-for-generation-of-typescript-definition-files"
         }
         // A path order cannot tell which declaration belongs to the published binary.
-        check(files.size == 1) {
+        check(files.size == 1 && files.single().isDeclaration()) {
             "Ambiguous generated TS definitions for $path. Expected one declaration file:" +
                 "\n  ${files.sortedBy { it.path }.joinToString("\n  ")}"
         }

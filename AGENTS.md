@@ -270,6 +270,9 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 ## Surprises & gotchas (read before debugging)
 - **Test the collector with a matching previous output and the check with no baseline.**
   Logging a collection error and returning lets Gradle reuse stale output.
+  Kotlin 2.5 can itself leave stale declarations on the last export's removal.
+  Clear only its dedicated generated declarations on execution. An empty
+  generator directory means an empty API, a missing input must fail.
   Checking existence during configuration misses a baseline created by a dump
   in the same invocation. Keep both cases in `checks/dual/sweep`, along with
   a JS target containing `wasi` in its name. Only Wasm targets need a WASI check.

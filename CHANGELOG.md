@@ -6,8 +6,11 @@
 [//]: # (Changed, Added, Removed, Fixed, Updated)
 
 ### Fixed
-- TypeScript checks and dumps fail when the selected binary produces no declaration
-  file or several. Previously they could reuse stale output or take the first path.
+- Removing the last JS export on Kotlin 2.5 now produces an empty baseline and
+  a reviewable diff. Switching module formats no longer leaves the previous
+  declaration in Kotlin's dedicated generator directory.
+- Missing inputs and ambiguous declaration files fail collection instead of
+  reusing stale output or taking the first path.
 - A check can read a new baseline written in the same Gradle invocation.
 - JS targets whose names contain `wasi` now get TypeScript checks. Wasm targets
   use the backend reported by Kotlin when available.

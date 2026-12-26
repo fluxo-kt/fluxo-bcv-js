@@ -38,7 +38,7 @@ import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
 // across the matrix. Our output dump uses `.d.ts` exclusively — it's
 // the artifact consumers grep/diff, not Kotlin's emission.
 private const val EXT = ".d.ts"
-private val SRC_EXTS = arrayOf(EXT, ".d.mts")
+internal val SRC_EXTS = listOf(EXT, ".d.mts")
 private const val API = "api"
 private const val SUFFIX_BUILD = "Build"
 private const val SUFFIX_DUMP = "Dump"
@@ -238,6 +238,8 @@ private fun Project.configureTarget(target: KotlinTarget, state: FluxoBcvTsState
     )
     // KGP 2.5+ writes the chosen binary's `.d.ts` in its own task (see `dtsGenerationTaskCompat`).
     val dtsTask = linkTaskName?.let { dtsGenerationTaskCompat(it, targetName) }
+    val buildDir = layout.buildDirectory
+    dtsTask?.configure { doFirst(ClearPreviousDeclarations(buildDir)) }
     val linkTask = linkTaskName?.let { linkTasks.named(it) }
 
     val targetTsName = targetName.let { n ->
@@ -284,12 +286,15 @@ private fun configureKotlinCompilation(
         // the library link alone writes none on KGP 2.5+.
         // `files(dtsTask)` is that task's only output folder. The explicit `dependsOn` is
         // required: the filtered tree alone did not order the build after it (KGP 2.5.0-RC2).
-        val source = dtsTask?.let { project.files(it) }
-            ?: linkTask?.let { link -> project.files(link.flatMap { it.destinationDirectory }) }
-        source?.let { dir ->
-            generatedDefinitions.setFrom(
-                dir.asFileTree.matching { SRC_EXTS.forEach { ext -> this.include("*$ext") } },
-            )
+        if (dtsTask != null) {
+            // Preserve the directory itself. A filtered tree loses the distinction
+            // between an empty API and a missing generator output.
+            generatedDefinitions.setFrom(dtsTask)
+        } else if (linkTask != null) {
+            val linkOutput = project.files(linkTask.flatMap { it.destinationDirectory })
+            generatedDefinitions.setFrom(linkOutput.asFileTree.matching {
+                SRC_EXTS.forEach { ext -> this.include("*$ext") }
+            })
         }
         (dtsTask ?: linkTask)?.let { dependsOn(it) }
 

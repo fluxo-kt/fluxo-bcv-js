@@ -116,8 +116,21 @@ internal fun Project.dtsGenerationTaskCompat(
     val binary = linkTaskName.removePrefix("compile")
         .removeSuffix("Kotlin" + targetName.replaceFirstChar { it.uppercaseChar() })
     val name = targetName + binary + DTS_GENERATION_TASK_SUFFIX
-    return if (name in tasks.names) tasks.named(name) else null
+    if (name !in tasks.names) return null
+    // The generator clears old declarations before running. A task with the same
+    // name alone is insufficient proof that Kotlin owns its outputs.
+    return tasks.named(name).also { generator ->
+        generator.configure {
+            val types = generateSequence<Class<*>>(javaClass) { it.superclass }
+            check(types.any { it.name == DTS_TASK_CLASS }) {
+                "Unexpected TypeScript generator $path of type ${javaClass.name}"
+            }
+        }
+    }
 }
+
+private const val DTS_TASK_CLASS =
+    "org.jetbrains.kotlin.gradle.targets.js.typescript.KotlinJsDtsGenerationTask"
 
 // KGP-embedded ABI validation lookup (Kotlin 2.2+; @OptIn(ExperimentalAbiValidation::class)).
 // Fully reflective: types and package paths drift across Kotlin

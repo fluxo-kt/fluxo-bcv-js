@@ -15,13 +15,9 @@ val pluginId = "io.github.fluxo-kt.binary-compatibility-validator-js"
 val pluginVersion = libs.versions.fluxoBcvJs.get()
 
 group = "io.github.fluxo-kt"
-description = "TypeScript API support for KotlinX Binary Compatibility Validator" +
-    " (JS, WASM targets)." +
-    "\nAllows dumping TypeScript definitions of a JS or WASM part" +
-    " of a Kotlin multiplatform library" +
-    " that's public in the sense of npm package visibility," +
-    " and ensures that the public definitions haven’t been changed in a way" +
-    " that makes this change binary incompatible."
+description = "Compare generated TypeScript declarations for Kotlin/JS and Kotlin/Wasm-JS " +
+    "with committed baselines using apiDump and apiCheck. Works with KotlinX Binary " +
+    "Compatibility Validator or Kotlin Gradle plugin ABI validation."
 
 fkcSetupGradlePlugin(
     pluginId = pluginId,

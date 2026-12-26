@@ -29,6 +29,10 @@ plugins {
 val abiEnabledFlag = hasProperty("abiEnabledFlag")
 val freshBaselines = providers.gradleProperty("freshBaselines").orNull?.let { file(it) }
 val jsTarget = if (hasProperty("customTarget")) "wasInJs" else "js"
+val noExports = hasProperty("noExports")
+if (hasProperty("freshOutputs")) {
+    layout.buildDirectory.set(requireNotNull(freshBaselines).resolve("build"))
+}
 
 @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
 kotlin {
@@ -48,9 +52,14 @@ kotlin {
     }
 
     jvm()
+    if (noExports) {
+        // Keep the compilation and binary real. NO-SOURCE would skip the generator.
+        sourceSets.getByName("commonMain").kotlin.setSrcDirs(listOf("noExports"))
+    }
     js(jsTarget) {
         nodejs()
         browser()
+        if (jsTarget != "js") useEsModules()
         binaries.executable()
     }
     wasmJs {

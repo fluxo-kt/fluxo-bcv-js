@@ -100,6 +100,17 @@ echo "ok: drifted .d.ts and JVM baselines both fail apiCheck with a diff"
 fresh="-PfreshBaselines=$(cd "$BACKUP" && { pwd -W 2>/dev/null || pwd; })"
 gradle wasInTsApiDump wasInTsApiCheck -PcustomTarget "$fresh" || fail "first dump and check failed"
 test -s "$BACKUP/wasInTs/check-dual.wasInJs.d.ts" || fail "custom JS baseline missing"
+custom=(-PcustomTarget "$fresh" --no-build-cache)
+if gradle wasInTsApiCheck "${custom[@]}" -PnoExports; then fail "lost last export undetected"; fi
+has "-export declare function addOne" || fail "removing the last export must produce a diff"
+gradle wasInTsApiDump wasInTsApiCheck "${custom[@]}" -PnoExports || fail "empty dump failed"
+empty="$BACKUP/wasInTs/check-dual.wasInJs.d.ts"
+[[ -f "$empty" && ! -s "$empty" ]] || fail "expected an empty declaration baseline"
+gradle wasInTsApiCheck "${custom[@]}" -PnoExports -PfreshOutputs || fail "clean empty API failed"
+cleanDump="$BACKUP/build/api/wasInTs/check-dual.wasInJs.d.ts"
+[[ -f "$cleanDump" && ! -s "$cleanDump" ]] || fail "clean build did not produce an empty file"
+if gradle wasInTsApiCheck "${custom[@]}"; then fail "first export undetected"; fi
+has "+export declare function addOne" || fail "restoring the first export must produce a diff"
 if gradle tsApiCheck "$fresh"; then fail "check passed without a baseline"; fi
 has "check-dual.js.d.ts' does not exist" || fail "missing baseline diagnostic lost"
 echo "ok: custom JS target and first baseline"
