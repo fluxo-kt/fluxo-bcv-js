@@ -20,7 +20,6 @@ import org.gradle.api.Task
 import org.gradle.api.file.Directory
 import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Provider
-import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.language.base.plugins.LifecycleBasePlugin.CHECK_TASK_NAME
 import org.gradle.language.base.plugins.LifecycleBasePlugin.VERIFICATION_GROUP
@@ -38,12 +37,12 @@ import java.nio.file.Files
 // emits `.d.ts`. Recognise both so wasmJs validation keeps working
 // across the matrix. Our output dump uses `.d.ts` exclusively — it's
 // the artifact consumers grep/diff, not Kotlin's emission.
-private const val EXT = ".d.ts"
+internal const val EXT = ".d.ts"
 internal val SRC_EXTS = listOf(EXT, ".d.mts")
 private const val API = "api"
-private const val SUFFIX_BUILD = "Build"
-private const val SUFFIX_DUMP = "Dump"
-private const val SUFFIX_CHECK = "Check"
+internal const val SUFFIX_BUILD = "Build"
+internal const val SUFFIX_DUMP = "Dump"
+internal const val SUFFIX_CHECK = "Check"
 private const val OTHER_GROUP = "other"
 private const val PRODUCTION_LINK_TASK_PREFIX = "compileProduction"
 private const val LIBRARY_LINK_TASK_PREFIX = "${PRODUCTION_LINK_TASK_PREFIX}Library"
@@ -151,23 +150,9 @@ internal fun Project.configureTsApiTasks(bcv: ExternalBcv?) {
                 if (hasCommonBaseline) DirConfig.COMMON() else DirConfig.TARGET_DIR
             }
 
-            else -> DirConfig.COMMON(single.takeIf { bcv.syncsTree })
+            bcv.syncsTree -> DirConfig.COMMON(LegacyBcvSync(tasks, single))
+            else -> DirConfig.COMMON()
         }
-    }
-    (dirConfig as? DirConfig.COMMON)?.syncTarget?.let { target ->
-        // Sync copies matching sources AND deletes unmatched destinations. Guard
-        // both sides once per JVM dump, even for targets removed from this build.
-        val dump = tasks.named(apiTaskName(target, SUFFIX_DUMP))
-        dump.configure {
-            if (this is Sync) {
-                val declarations = "**/*$EXT"
-                exclude(declarations)
-                preserve { include(declarations) }
-            }
-        }
-        // BCV 0.14 reads the same directory without ordering the two tasks.
-        // A check alone must never refresh the baseline it is meant to verify.
-        tasks.named(apiTaskName(target, SUFFIX_CHECK)).configure { mustRunAfter(dump) }
     }
     val state = FluxoBcvTsState(
         singleTarget = singleTarget,
@@ -376,19 +361,10 @@ private fun Project.configureCheckTasks(
         this.referenceFile.set(referenceFile)
     }
 
-    val bcvTargetName = (state.dirConfig as? DirConfig.COMMON)?.syncTarget
-    if (bcvTargetName != null) {
-        logger.info(
-            "Special handling for BCV 'DirConfig.COMMON' strategy (bcvTargetName={})",
-            bcvTargetName,
-        )
-
-        val bcvCheckTaskName = apiTaskName(bcvTargetName, SUFFIX_CHECK)
-        val bcvBuild = tasks.named(apiTaskName(bcvTargetName, SUFFIX_BUILD))
-        val bcvCheck = tasks.named(bcvCheckTaskName)
-
+    (state.dirConfig as? DirConfig.COMMON)?.sync?.let { sync ->
+        val bcvCheckTaskName = sync.check.name
         // Legacy BCV expects exactly one JVM file at check time.
-        val bcvCheckCleaner = tasks.maybeRegister(bcvCheckTaskName + "TsCompatCleaner") {
+        sync.cleaner.configure {
             group = OTHER_GROUP
             requireSeparateBaseline(buildFile, referenceFile)
             // Declared, so Gradle forgets its cached state of the file: an
@@ -407,20 +383,14 @@ private fun Project.configureCheckTasks(
                 }
             }
         }
-        bcvCheck.configure {
-            dependsOn(bcvCheckCleaner)
-        }
         apiBuildTask.configure {
-            mustRunAfter(bcvCheckCleaner)
-            mustRunAfter(bcvBuild)
-            mustRunAfter(bcvCheck)
+            mustRunAfter(sync.cleaner, sync.build, sync.check)
         }
 
         // Gradle tracks the entire Sync destination, including preserved files.
         // Order consumers when both tasks run without pulling in the JVM dump.
-        val jvmDump = tasks.named(apiTaskName(bcvTargetName, SUFFIX_DUMP))
-        apiDump.configure { mustRunAfter(jvmDump) }
-        apiCheck.configure { mustRunAfter(jvmDump) }
+        apiDump.configure { mustRunAfter(sync.dump) }
+        apiCheck.configure { mustRunAfter(sync.dump) }
     }
 
     // The check reads the baseline the dump writes: without an order, Gradle rejects

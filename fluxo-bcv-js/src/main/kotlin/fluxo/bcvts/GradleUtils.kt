@@ -17,14 +17,5 @@ internal inline fun <reified T : Task> Project.task(
     configuration: Action<T>,
 ): TaskProvider<T> = tasks.register(name, T::class.java, configuration)
 
-internal fun TaskContainer.maybeRegister(
-    name: String,
-    configure: (Task.() -> Unit)? = null,
-): TaskProvider<Task> {
-    val provider = when {
-        name in names -> named(name)
-        else -> register(name)
-    }
-    configure?.let { provider.configure(it) }
-    return provider
-}
+internal fun TaskContainer.maybeRegister(name: String): TaskProvider<Task> =
+    if (name in names) named(name) else register(name)
