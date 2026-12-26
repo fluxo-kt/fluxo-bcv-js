@@ -12,13 +12,25 @@ import org.gradle.api.services.BuildServiceParameters
 // a Project or the mutable extension. No task needs a service instance.
 private const val LEGACY_BCV = "fluxo.bcvts.legacyRootBcv"
 
-internal abstract class LegacyBcvSettings : BuildService<LegacyBcvSettings.Parameters> {
+internal interface LegacyBcvSettings : BuildService<LegacyBcvSettings.Parameters> {
     interface Parameters : BuildServiceParameters {
         val disabled: Property<Boolean>
         val ignoredProjects: SetProperty<String>
         val dumpDirectory: Property<String>
     }
 }
+
+/**
+ * BCV 0.14 syncs a whole directory and deletes other files, including
+ * per-target TypeScript baselines. Only allow embedded mode alongside
+ * BCV when its single-file copier is available (0.15+). A missed upgrade
+ * costs a layout switch, a false positive costs user data.
+ * @see kotlinx.validation.SyncFile
+ */
+internal fun ClassLoader.syncsWholeDumpDirCompat(): Boolean = safe {
+    loadClass("kotlinx.validation.SyncFile")
+    false
+} ?: true
 
 internal fun Project.shareLegacyBcvSettings(bcv: ApiValidationExtension) {
     gradle.sharedServices.registerIfAbsent(LEGACY_BCV, LegacyBcvSettings::class.java) {

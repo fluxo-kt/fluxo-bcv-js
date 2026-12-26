@@ -251,20 +251,6 @@ internal val Project.kgpReferenceDumpDirCompat: DirectoryProperty?
 private fun Any.referenceDumpDirOrNull(): DirectoryProperty? =
     safe { javaClass.getMethod("getReferenceDumpDir").invoke(this) as? DirectoryProperty }
 
-/**
- * Whether the applied external BCV dumps with a directory `Sync` that deletes
- * every file in the dump dir it did not produce, which would erase `.d.ts`
- * baselines kept in their own subdirectories. BCV 0.14 does (it references
- * `org.gradle.api.tasks.Sync`); 0.15+ copies single files with
- * `kotlinx.validation.SyncFile`. Probing that class tests the behaviour itself,
- * with no version parsing. Unknown counts as `true`: refusing embedded mode
- * costs a layout switch, deleting baselines costs user data.
- */
-private fun ClassLoader.syncsWholeDumpDirCompat(): Boolean = safe {
-    loadClass("kotlinx.validation.SyncFile")
-    false
-} ?: true
-
 /** The `enabled` flag of a KGP 2.2/2.3 `abiValidation` extension; `null` = no readable flag. */
 private fun Any.readAbiEnabled(): Boolean? = safe {
     val getter = javaClass.methods.firstOrNull {
