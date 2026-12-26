@@ -1,6 +1,5 @@
 package fluxo.bcvts;
 
-import org.gradle.api.Incubating;
 import org.gradle.api.provider.Property;
 import org.jetbrains.annotations.NotNull;
 
@@ -49,11 +48,10 @@ import org.jetbrains.annotations.NotNull;
  * asserts it as an exact whole line. External CI
  * integrations can rely on the same shape.
  *
- * <p>Marked {@code @Incubating} while the dual-mode contract beds in: 1.2.0 and
- * 1.3.0 each changed what {@code preferEmbedded} does, so removal of
- * {@code @Incubating} is targeted for 1.4.0, after a release that keeps it.
+ * <p>Stable since 1.4.0: until 2.0 no release removes or renames a property here,
+ * or changes what its values and its unset default select. A change of default
+ * moves committed baselines, so it needs a major version.
  */
-@Incubating
 public interface FluxoBcvTsExtension {
     /**
      * Decides which validator drives the {@code .d.ts} pipeline when both the
@@ -88,7 +86,6 @@ public interface FluxoBcvTsExtension {
      * <p>The resolved choice is printed as the
      * {@code [fluxo-bcv-ts] trigger=… preferEmbedded=…} lifecycle line.
      */
-    @Incubating
     @NotNull
     Property<Boolean> getPreferEmbedded();
 
@@ -103,7 +100,6 @@ public interface FluxoBcvTsExtension {
      * silently piggy-backing {@code .d.ts} validation would make their fast
      * focused-check unexpectedly slow.
      */
-    @Incubating
     @NotNull
     Property<Boolean> getWireToKgpAbi();
 }
