@@ -37,8 +37,10 @@ kotlin {
 // BCV's kotlinx-metadata cannot read Kotlin 2 class metadata, hence 1.9 output; Kotlin
 // 2.3+ no longer accepts language version 1.9, so the row lives in this 2.2 cell.
 if (hasProperty("bcvVersion")) {
-    // Exercise the real directory sync without risking any checked-in baseline.
-    apiValidation { apiDumpDirectory = "build/legacy" }
+    // Exercise the real directory sync without risking any checked-in baseline. Keep it out
+    // of `build/`: before a task's first run Gradle deletes everything in its outputs there,
+    // so on a fresh checkout the baselines would vanish whatever the plugin does.
+    apiValidation { apiDumpDirectory = "legacy-api" }
     // Keep the conflicting JS output until the JVM dump has seen it.
     // The following JVM check needs that same output removed.
     tasks.matching { it.name == "jvmApiCheckTsCompatCleaner" }.configureEach {

@@ -48,6 +48,11 @@ kotlin {
     }
 }
 
+// The lane asks for external BCV, which this cell lacks, to test the documented fallback.
+providers.gradleProperty("preferEmbedded").orNull?.let {
+    fluxoBcvTs { preferEmbedded.set(it.toBooleanStrict()) }
+}
+
 // See `checks/latest/build.gradle.kts` for the rationale on
 // `publishing.onlyIf { false }` — Develocity 4.x otherwise auto-
 // publishes every build's scan to public URLs.

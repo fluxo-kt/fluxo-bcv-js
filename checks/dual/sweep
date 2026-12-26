@@ -100,7 +100,9 @@ has "class example/SweepJvmDriftKt" || fail "missing JVM diff"
 has ":tsApiCheck FAILED" && has ":wasmTsApiCheck FAILED" && has ":jvmApiCheck FAILED" ||
   fail "JS, Wasm and JVM must each reject drift"
 BACKUP=$(mktemp -d)
-trap 'rm -rf "$BACKUP"' EXIT
+# A Windows daemon can still hold a file here. Leftovers say nothing about the plugin, yet a
+# failing EXIT trap would turn the whole sweep red.
+trap 'rm -rf "$BACKUP" || echo "::warning::could not delete $BACKUP"' EXIT
 echo "ok: JS, Wasm and JVM comparisons rejected drift"
 
 # A JS name containing 'wasi' must still have tasks. Read a new baseline in the
@@ -163,6 +165,13 @@ cd ../dual-config
 # The root-applied row covers AUTO and the child's actual baseline location.
 assert_legacy_fallback true
 echo "ok: BCV 0.14 refuses embedded mode with a warning"
+
+# Asking for a validator that is not active must use the other one and say so. The kgp-only
+# lane covers the opposite case, since this script always applies external BCV.
+gradle help -PexternalOnly -PpreferEmbedded=true || fail "external-only (true) run failed"
+assert_line_once "external-only true" external true
+has "abiValidation is not enabled" || fail "no reason given for the fallback to external BCV"
+echo "ok: an unsatisfiable preference falls back to external BCV with a reason"
 
 # Kotlin 2.3 registers checkKotlinAbi in every project, so its embedded state
 # must come from the `enabled` flag: off by default, on with -PabiEnabledFlag.

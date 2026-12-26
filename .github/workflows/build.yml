@@ -184,25 +184,30 @@ jobs:
             dir: checks/middle
             run: >-
               ./gradlew check --continue --stacktrace --scan &&
-              mkdir -p build/legacy/ts &&
-              echo stale > build/legacy/check-middle.api &&
-              cp api/check-middle.wasmJs.d.ts build/legacy/check-middle.js.d.ts &&
-              cp api/check-middle.js.d.ts build/legacy/ts/old.d.ts &&
+              mkdir -p legacy-api/ts &&
+              echo stale > legacy-api/check-middle.api &&
+              cp api/check-middle.wasmJs.d.ts legacy-api/check-middle.js.d.ts &&
+              cp api/check-middle.js.d.ts legacy-api/ts/old.d.ts &&
               ./gradlew jvmApiBuild tsApiBuild -PbcvVersion=0.14.0 --stacktrace &&
-              cmp api/check-middle.js.d.ts build/build/legacy/check-middle.js.d.ts &&
+              cmp api/check-middle.js.d.ts build/legacy-api/check-middle.js.d.ts &&
               ./gradlew jvmApiDump --rerun jvmApiCheck --rerun -PbcvVersion=0.14.0 --stacktrace &&
-              cmp api/check-middle.api build/legacy/check-middle.api &&
-              cmp api/check-middle.wasmJs.d.ts build/legacy/check-middle.js.d.ts &&
-              cmp api/check-middle.js.d.ts build/legacy/ts/old.d.ts &&
+              cmp api/check-middle.api legacy-api/check-middle.api &&
+              cmp api/check-middle.wasmJs.d.ts legacy-api/check-middle.js.d.ts &&
+              cmp api/check-middle.js.d.ts legacy-api/ts/old.d.ts &&
               ./gradlew help -PembeddedRow --no-configuration-cache
           # Embedded-only: KGP `abiValidation`, no external BCV; also verifies
           # KGP's KLIB ABI baseline. `apiDump --dry-run` stores AND reloads
           # the configuration-cache entry for the dump tasks without writing
           # baselines: the only no-BCV cell under CC, so the only place a
           # dump task that needs BCV classes to deserialize would fail.
+          # `preferEmbedded=false` without external BCV must fall back and say so.
           - lane: kgp-only
             dir: checks/kgp-only
-            run: ./gradlew check checkKotlinAbi --continue --stacktrace --scan && ./gradlew apiDump --dry-run --stacktrace
+            run: >-
+              ./gradlew check checkKotlinAbi --continue --stacktrace --scan &&
+              ./gradlew apiDump --dry-run --stacktrace &&
+              ./gradlew help -PpreferEmbedded=false --no-configuration-cache |
+              grep -F 'preferEmbedded=false but external BCV plugin is not applied'
           # Both validators: `sweep` runs every preferEmbedded mode and asserts
           # the lifecycle line and resolved baseline layout. Runs on every OS,
           # so the `/`-separated layout it asserts is checked on Windows too.
@@ -268,6 +273,10 @@ jobs:
         shell: bash
         env:
           JDK17: ${{ steps.jdk17.outputs.path }}
+          # `checks/dual/sweep` puts build folders under `mktemp`. On Windows the default is on
+          # C: and the checkout on D:, and Kotlin/JS fails to make a path between two drives
+          # relative ("this and base files have different roots").
+          TMPDIR: ${{ runner.temp }}
         run: |
           ${{ matrix.prepare }}
           ${{ matrix.run }}

@@ -164,7 +164,9 @@ the matrix cells fail with errors that look like plugin defects (an older
 Kotlin cannot parse the JDK's version string, BCV cannot read the class
 files). `js-only` needs 17, see **JDKs**.
 **Changed anything in `fluxo-bcv-js/src/main`, even one line? It is done only when
-`bun checks/all.ts` is green.** Local lanes include setup time. Investigate
+`bun checks/all.ts` is green.** It runs a fresh copy of this folder, uncommitted
+files included, as CI does. A cell run by hand reuses Gradle's history and can
+pass where CI fails. Local lanes include setup time. Investigate
 warnings over four minutes and fix runs over five before accepting a result.
 `./gradlew check` builds against ONE Kotlin, BCV
 and Gradle, so it cannot see a break in the range this plugin promises.
@@ -267,7 +269,7 @@ branch `dev` → PR → `/ff`-merge `dev` → release PR `dev`→`main`; Convent
 Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 
 **Before tagging ANY release, test-release it and build every consumer against that artifact.** The matrix uses source or a local test publication. The release jar can differ from both. Publish the release version to a scratch repository (`./gradlew :plugin:publishToMavenLocal -Dmaven.repo.local=<scratch>`, never the real `~/.m2`), then in each consumer on this device (every local checkout whose `gradle/libs.versions.toml` names `fluxo-bcv-js`) pin it, put `mavenLocal()` first in `pluginManagement.repositories`, and run `check` with the same `-Dmaven.repo.local` and `-Dorg.gradle.dependency.verification=lenient`. Revert those lines and delete the scratch afterwards. A defect found after the tag costs another release. **All of this is local, so do it BEFORE asking for the release, never as a step after the yes:** only the push and the tag need the maintainer's word. **Before the version bump, every open plan or roadmap item that changes this library lands in the release or is written down as waiting, with its reason:** a fix known before the tag and left out costs a whole second release.
-**Propose a release only for a change its users notice when they build**; a corrected Portal listing alone waits for the next one that has such a change. **Choosing the number: search this file, `README.md` and `ROADMAP.md` for it first**, because a version can already be promised to something (1.4.0 to the stable `fluxoBcvTs` extension).
+**Propose a release only for a change its users notice when they build**; a corrected Portal listing alone waits for the next one that has such a change. **Choosing the number: search this file, `README.md` and `ROADMAP.md` for it first**, because a version can already be promised to something.
 **fluxo-kmp-conf hard-codes this plugin's version for its own users** (`fluxo-bcv-js` in its catalog): they get a release of this plugin only through a fluxo-kmp-conf release made after it, so when both are due, this one goes first and fluxo-kmp-conf raises its pin.
 
 ## Surprises & gotchas (read before debugging)
@@ -304,6 +306,10 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   in `build/api`. A single-file BCV dump needs no TS producer or deletion.
   Keep focused JVM commands independent there. Embedded mode always uses
   `DirConfig.TARGET_DIR` and bypasses cleanup.
+- **NEVER put a baseline that a check creates beforehand under `build/`.** Before
+  a task's first run Gradle deletes everything in its outputs there, so the file
+  vanishes on a fresh checkout and it reads as a plugin defect. Baselines outside
+  `build/`, where users keep them, are safe. `--info` prints "Deleting stale output file".
 - **Root BCV** — keep `checks/root-bcv` separate so both builds in
   `checks/dual/sweep` can run concurrently without sharing Gradle state.
   Test the child itself. A trigger line
@@ -333,12 +339,10 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
   is emitted once whenever configuration runs, so a reused
   configuration-cache entry omits it. Keep the format stable;
   `checks/dual/sweep` greps for it with `--no-configuration-cache`.
-- **`FluxoBcvTsExtension` is an `@Incubating` `interface`** (1.1.0).
-  Managed type with abstract `Property<T>` getters — Gradle's
-  ManagedFactory synthesizes the impl. Stability commitment moment
-  is targeted for 1.4.0 (remove `@Incubating`): 1.2.0 and 1.3.0 each
-  changed what `preferEmbedded` does. Until then any 1.x
-  minor may break the extension shape.
+- **`FluxoBcvTsExtension` is stable since 1.4.0. NEVER remove or rename a
+  property before 2.0, or change what its values or unset default select**: a
+  changed default moves committed baselines, as 1.3.0 did. Managed type with
+  abstract `Property<T>` getters — Gradle's ManagedFactory synthesizes the impl.
 - **Sigstore signing is release-only.** `dev.sigstore.sign` auto-wires
   `sigstoreSign*Publication` into **every** `MavenPublication`'s publish chain —
   incl. `publishToMavenLocal`, so without a gate the canonical local-consumer

@@ -8,6 +8,8 @@ projectFilesBackup*/
 # Gradle
 .gradle/
 build/
+# Baselines that the BCV 0.14 row of checks/middle creates and compares.
+/checks/middle/legacy-api/
 
 # Kotlin/JS yarn lockfile dir (checks/*). Deliberately NOT committed: a
 # bare `yarn.lock` (no package.json) makes GitHub's dependency graph raise
