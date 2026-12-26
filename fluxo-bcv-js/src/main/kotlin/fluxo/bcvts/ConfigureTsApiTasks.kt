@@ -266,6 +266,7 @@ private fun configureKotlinCompilation(
     }
     val buildDir = project.layout.buildDirectory.dir(targetConfig.apiDirName)
     val buildFile = buildDir.map { it.file(buildFileName) }
+    val referenceFile = targetConfig.apiDir.map { it.file(buildFileName) }
     val buildTaskName = targetConfig.apiTaskName(SUFFIX_BUILD)
     val apiBuildTask = project.task<KotlinTsApiBuildTask>(buildTaskName) {
         group = OTHER_GROUP
@@ -293,6 +294,7 @@ private fun configureKotlinCompilation(
 
     project.configureCheckTasks(
         buildFile,
+        referenceFile,
         apiBuildTask,
         state,
         targetConfig,
@@ -301,15 +303,12 @@ private fun configureKotlinCompilation(
 
 private fun Project.configureCheckTasks(
     buildFile: Provider<RegularFile>,
+    referenceFile: Provider<RegularFile>,
     apiBuildTask: TaskProvider<out Task>,
     state: FluxoBcvTsState,
     config: TargetConfig,
 ) {
     val apiDumpTaskName = config.apiTaskName(SUFFIX_DUMP)
-
-    val referenceFile = config.apiDir.zip(buildFile) { dir, file ->
-        dir.file(file.asFile.name)
-    }
 
     // Not BCV's `KotlinApiCompareTask`: BCV 0.15 replaced its plain setters with lazy
     // properties, and a call to the wrong shape fails at task realization, past any
