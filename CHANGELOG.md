@@ -11,6 +11,9 @@
   review any new TypeScript baselines before enabling CI checks.
 
 ### Fixed
+- Collecting declarations preserves the previous output on a read failure and
+  avoids truncating files linked to it. Malformed UTF-8 fails validation instead
+  of silently becoming replacement characters.
 - Removing the last JS export on Kotlin 2.5 now produces an empty baseline and
   a reviewable diff. Switching module formats no longer leaves the previous
   declaration in Kotlin's dedicated generator directory.

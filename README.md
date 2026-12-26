@@ -22,6 +22,8 @@ Run `apiDump` to create the TypeScript baselines and commit them. Run `apiCheck`
 or `check` in CI. Review the diff before running `apiDump` again.
 
 The check compares the compiler's generated declarations with the committed text.
+Keep both files in UTF-8. If decoding fails, regenerate the compiler output or
+restore the baseline from version control before reviewing the diff.
 Even compatible additions or reordered members can produce a diff. A match does
 not prove runtime compatibility or check the contents of a repackaged npm archive.
 The plugin fills this gap until Kotlin's validator covers generated TypeScript declarations.
