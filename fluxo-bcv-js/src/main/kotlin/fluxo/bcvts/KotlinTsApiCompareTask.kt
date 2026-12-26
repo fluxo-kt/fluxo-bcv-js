@@ -64,35 +64,36 @@ internal open class KotlinTsApiCompareTask : DefaultTask() {
         }
 
         val actualFile = apiBuildFile
-        val diff = compareFiles(expectedFile, actualFile)
-        // A formatter returning an empty diff must never turn drift into success.
-        check(diff == null) {
-            "API check failed for project $projectPath.\n$diff\n\n" +
-                "Run $dumpTaskPath to accept intentional changes."
-        }
+        val expected = expectedFile.readBytes()
+        val actual = actualFile.readBytes()
+        if (!expected.contentEquals(actual)) verifyLines(expected, actual)
         if (logger.isDebugEnabled) {
             logger.debug(" >> {} API check passed for project {}", actualFile.name, projectPath)
         }
     }
 
-    private fun compareFiles(checkFile: File, builtFile: File): String? {
-        val expected = checkFile.readBytes()
-        val actual = builtFile.readBytes()
-        if (expected.contentEquals(actual)) return null
-
+    private fun verifyLines(expected: ByteArray, actual: ByteArray) {
         // A checkout can change LF to CRLF. lines() preserves a missing final newline.
         val checkLines = expected.toString(Charsets.UTF_8).lines()
         val builtLines = actual.toString(Charsets.UTF_8).lines()
-        if (checkLines == builtLines) {
-            return null
+        // The formatter explains drift. It cannot decide whether the check passes.
+        check(checkLines == builtLines) {
+            listOf(
+                "API check failed for project $projectPath.",
+                unifiedDiff(checkLines, builtLines),
+                "",
+                "Run $dumpTaskPath to accept intentional changes.",
+            ).joinToString("\n")
         }
+    }
 
+    private fun unifiedDiff(checkLines: List<String>, builtLines: List<String>): String {
         @Suppress("MagicNumber")
         val contextSize = 3
         val patch = DiffUtils.diff(checkLines, builtLines)
         val diff = UnifiedDiffUtils.generateUnifiedDiff(
-            checkFile.toString(),
-            builtFile.toString(),
+            projectApiFile.toString(),
+            apiBuildFile.toString(),
             checkLines,
             patch,
             contextSize,
