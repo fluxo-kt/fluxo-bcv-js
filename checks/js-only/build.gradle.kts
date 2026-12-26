@@ -1,4 +1,4 @@
-import java.io.DataInputStream
+import org.objectweb.asm.ClassReader
 import java.lang.invoke.MethodType
 import java.net.URLClassLoader
 import java.util.zip.ZipFile
@@ -65,55 +65,41 @@ val checkKotlinStdlibLinks = tasks.register("checkKotlinStdlibLinks") {
             val missing = sortedSetOf<String>()
 
             // The constant pool names everything a class can link to, method handles
-            // included. Layout and tags: JVM spec 4.4.
-            fun scan(classFile: DataInputStream) {
-                classFile.skipBytes(8)
-                val size = classFile.readUnsignedShort()
-                val text = arrayOfNulls<String>(size)
-                val refs = arrayOfNulls<Pair<Int, Int>>(size)
-                val tags = IntArray(size)
-                var i = 1
-                while (i < size) {
-                    tags[i] = classFile.readUnsignedByte()
-                    when (tags[i]) {
-                        1 -> text[i] = classFile.readUTF()
-                        7, 8, 16, 19, 20 -> refs[i] = classFile.readUnsignedShort() to 0
-                        3, 4 -> classFile.readInt()
-                        // Long and double take two slots.
-                        5, 6 -> classFile.readLong().also { i++ }
-                        9, 10, 11, 12, 17, 18 ->
-                            refs[i] = classFile.readUnsignedShort() to classFile.readUnsignedShort()
-                        15 -> {
-                            classFile.readUnsignedByte()
-                            classFile.readUnsignedShort()
-                        }
-                        else -> error("Unknown constant pool tag ${tags[i]}")
-                    }
-                    i++
-                }
-                for (at in 1 until size) {
-                    val isMember = tags[at] in 9..11
-                    if (tags[at] != 7 && !isMember) continue
-                    val (first, second) = refs[at]!!
+            // included. Tags: JVM spec 4.4. ASM is on this classpath through BCV.
+            fun scan(classFile: ClassReader) {
+                val text = CharArray(classFile.maxStringLength)
+                fun check(owner: String, name: String? = null, descriptor: String = "") {
                     // An array class is named by its descriptor.
-                    val owner = text[if (isMember) refs[first]!!.first else first]!!
-                        .trimStart('[').removeSurrounding("L", ";")
-                    if (!owner.startsWith("kotlin/")) continue
+                    val className = owner.trimStart('[').removeSurrounding("L", ";")
+                    if (!className.startsWith("kotlin/")) return
                     links++
-                    val type = load(owner)
+                    val type = load(className)
                     if (type == null) {
-                        missing += owner
-                    } else if (isMember) {
-                        val (name, descriptor) = refs[second]!!
-                        if (!type.has(text[name]!!, text[descriptor]!!)) {
-                            missing += "$owner.${text[name]}${text[descriptor]}"
+                        missing += className
+                    } else if (name != null && !type.has(name, descriptor)) {
+                        missing += "$className.$name$descriptor"
+                    }
+                }
+                for (at in 1 until classFile.itemCount) {
+                    val item = classFile.getItem(at)
+                    // The unused second slot of a long or double.
+                    if (item == 0) continue
+                    when (classFile.readByte(item - 1)) {
+                        7 -> check(classFile.readUTF8(item, text))
+                        9, 10, 11 -> {
+                            val member = classFile.getItem(classFile.readUnsignedShort(item + 2))
+                            check(
+                                classFile.readClass(item, text),
+                                classFile.readUTF8(member, text),
+                                classFile.readUTF8(member + 2, text),
+                            )
                         }
                     }
                 }
             }
             ZipFile(pluginJar.singleFile).use { zip ->
                 zip.entries().asSequence().filter { it.name.endsWith(".class") }.forEach {
-                    DataInputStream(zip.getInputStream(it).buffered()).use(::scan)
+                    scan(zip.getInputStream(it).use(::ClassReader))
                 }
             }
             // Zero links means the scan read the wrong jar, not that the plugin is clean.

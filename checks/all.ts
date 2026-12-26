@@ -76,17 +76,13 @@ async function check({ lane, dir, run }: Lane, started = performance.now()) {
   console.log(`${result} ${lane} (${seconds.toFixed(2)} s)`)
 }
 
-// A failed publish invalidates all its consumers, even if an old jar exists.
+// `prepare` is always `checks/publish`. Run it once for all its consumers, since a second
+// publication would rewrite the jar while a lane reads it.
 const consumers = selected.filter(l => l.prepare)
-const published = consumers[0]
 const started = performance.now()
 const independent: Promise<void>[] = []
-if (published?.prepare) {
-  const command = resolve(root, published.dir, published.prepare)
-  if (consumers.some(l => !l.prepare || resolve(root, l.dir, l.prepare) !== command)) {
-    throw new Error('Consumer setup differs. Only share the same publication command.')
-  }
-  const publish = Bun.spawn([command], { stdout: 'inherit' })
+if (consumers.length > 0) {
+  const publish = Bun.spawn([`${root}/checks/publish`], { stdout: 'inherit' })
   if (await publish.exited === 0) {
     for (const lane of consumers) independent.push(check(lane, started))
   } else {
