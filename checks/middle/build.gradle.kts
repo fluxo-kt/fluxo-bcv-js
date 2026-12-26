@@ -39,10 +39,10 @@ kotlin {
 if (hasProperty("bcvVersion")) {
     // Exercise the real directory sync without risking any checked-in baseline.
     apiValidation { apiDumpDirectory = "build/legacy" }
-    // On a clean checkout the JVM sync can finish before the JS link.
-    // Exercise copying a conflicting source even on the first run.
-    tasks.withType<Sync>().configureEach {
-        if (name == "jvmApiDump") shouldRunAfter("tsApiBuild")
+    // Keep the conflicting JS output until the JVM dump has seen it.
+    // The following JVM check needs that same output removed.
+    tasks.matching { it.name == "jvmApiCheckTsCompatCleaner" }.configureEach {
+        mustRunAfter("jvmApiDump")
     }
     kotlin.compilerOptions {
         languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_1_9)

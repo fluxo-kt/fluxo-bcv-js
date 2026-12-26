@@ -188,12 +188,12 @@ jobs:
               echo stale > build/legacy/check-middle.api &&
               cp api/check-middle.wasmJs.d.ts build/legacy/check-middle.js.d.ts &&
               cp api/check-middle.js.d.ts build/legacy/ts/old.d.ts &&
-              ./gradlew tsApiBuild jvmApiDump --rerun -PbcvVersion=0.14.0 --stacktrace &&
-              cmp api/check-middle.api build/legacy/check-middle.api &&
+              ./gradlew jvmApiBuild tsApiBuild -PbcvVersion=0.14.0 --stacktrace &&
               cmp api/check-middle.js.d.ts build/build/legacy/check-middle.js.d.ts &&
+              ./gradlew jvmApiDump --rerun jvmApiCheck --rerun -PbcvVersion=0.14.0 --stacktrace &&
+              cmp api/check-middle.api build/legacy/check-middle.api &&
               cmp api/check-middle.wasmJs.d.ts build/legacy/check-middle.js.d.ts &&
               cmp api/check-middle.js.d.ts build/legacy/ts/old.d.ts &&
-              ./gradlew jvmApiCheck -PbcvVersion=0.14.0 --stacktrace &&
               ./gradlew help -PembeddedRow --no-configuration-cache
           # Embedded-only: KGP `abiValidation`, no external BCV; also verifies
           # KGP's KLIB ABI baseline. `apiDump --dry-run` stores AND reloads
