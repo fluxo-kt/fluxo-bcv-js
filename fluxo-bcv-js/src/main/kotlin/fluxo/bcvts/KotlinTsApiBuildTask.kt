@@ -103,10 +103,23 @@ internal abstract class KotlinTsApiBuildTask : DefaultTask() {
                 "\n  ${files.sortedBy { it.path }.joinToString("\n  ")}"
         }
 
-        // `\n` line endings, no trailing whitespace, exactly one final new line.
-        val lines = files.single().readLines().map { it.trimEnd() }.dropLastWhile { it.isEmpty() }
         val outputFile = outputFile.get().asFile
-        outputFile.writeText((lines + "").joinToString("\n"))
+        files.single().useLines { lines ->
+            outputFile.bufferedWriter().use { writer ->
+                // Blank lines belong to the API only if another declaration line follows.
+                var blanks = 0
+                for (raw in lines) {
+                    val line = raw.trimEnd()
+                    if (line.isEmpty()) {
+                        blanks++
+                    } else {
+                        repeat(blanks) { writer.append('\n') }
+                        blanks = 0
+                        writer.append(line).append('\n')
+                    }
+                }
+            }
+        }
         logger.debug(" >> Saved API file: {}", outputFile)
     }
 }
