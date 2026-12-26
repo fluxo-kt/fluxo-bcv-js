@@ -292,9 +292,9 @@ private fun configureKotlinCompilation(
             generatedDefinitions.setFrom(dtsTask)
         } else if (linkTask != null) {
             val linkOutput = project.files(linkTask.flatMap { it.destinationDirectory })
-            generatedDefinitions.setFrom(linkOutput.asFileTree.matching {
-                SRC_EXTS.forEach { ext -> this.include("*$ext") }
-            })
+            generatedDefinitions.setFrom(
+                linkOutput.asFileTree.matching { SRC_EXTS.forEach { ext -> this.include("*$ext") } },
+            )
         }
         (dtsTask ?: linkTask)?.let { dependsOn(it) }
 
