@@ -304,6 +304,7 @@ private fun Task.requireSeparateBaseline(
     buildFile: Provider<RegularFile>,
     referenceFile: Provider<RegularFile>,
 ) {
+    val taskLogger = logger
     onlyIf {
         val output = buildFile.get().asFile
         val reference = referenceFile.get().asFile
@@ -312,9 +313,12 @@ private fun Task.requireSeparateBaseline(
         } else {
             output.canonicalFile == reference.canonicalFile
         }
-        check(!sameFile) {
-            "Baseline $reference must be separate from the generated API $output. " +
+        if (sameFile) {
+            // Gradle hides the predicate's cause unless the user asks for a stack trace.
+            val message = "Baseline $reference must be separate from the generated API $output. " +
                 "Move the reference directory outside the build output."
+            taskLogger.error(message)
+            error(message)
         }
         true
     }

@@ -15,14 +15,16 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Runs Gradle without the configuration cache: the lifecycle line is printed at
+# Default to uncached configuration except for the explicit replay below.
+# The lifecycle line is printed at
 # configuration time, so a reused CC entry would skip it and grep the previous
 # run's state. `tr -d '\r'`: Gradle on Windows ends lines with CRLF, and a trailing
 # CR would make every whole-line match below fail. Sets OUT and returns Gradle's
 # exit status.
+cacheMode=--no-configuration-cache
 gradle() {
   local status=0
-  OUT=$(./gradlew "$@" "${cacheMode:---no-configuration-cache}" 2>&1 | tr -d '\r') || status=$?
+  OUT=$(./gradlew "$@" "$cacheMode" 2>&1 | tr -d '\r') || status=$?
   return $status
 }
 
