@@ -16,8 +16,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 if [[ ${1:-} != --published ]]; then ../publish; fi
 
-# Only the replay may skip configuration. Other cases need the lifecycle
-# message or configuration assertions. Strip Windows CRs for whole-line checks.
+# Reconfigure for lifecycle messages and configuration assertions.
+# Strip Windows CRs for whole-line checks.
 cacheMode=--no-configuration-cache
 gradle() {
   OUT=$(../dual/gradlew -PpublishedPlugin "$@" "$cacheMode" 2>&1 | tr -d '\r')
@@ -76,16 +76,17 @@ has "No generated Kotlin TS definitions found for :tsApiBuild" || fail "missing 
 has "Ambiguous generated TS definitions for :wasmTsApiBuild" || fail "multiple Wasm inputs accepted"
 has ":tsApiBuild FAILED" && has ":wasmTsApiBuild FAILED" || fail "both collectors must fail"
 
-gradle checkKotlinAbi --dry-run || fail "KGP graph failed"
+# These cases inspect the scheduled tasks, which Gradle also reports on cache hits.
+cacheMode=--configuration-cache gradle checkKotlinAbi --dry-run || fail "KGP graph failed"
 if has ":tsApiCheck " || has ":wasmTsApiCheck "; then fail "KGP runs TS checks without opt-in"; fi
-gradle checkKotlinAbi --dry-run -PwireAbi || fail "opt-in KGP graph failed"
+cacheMode=--configuration-cache gradle checkKotlinAbi --dry-run -PwireAbi || fail "opt-in KGP graph failed"
 has ":tsApiCheck " && has ":wasmTsApiCheck " || fail "KGP opt-in missed a TS check"
 has ":apiCheck " && has ":jvmApiCheck " || fail "KGP opt-in bypassed the BCV umbrella"
 echo "ok: invalid inputs fail and KGP wiring follows the opt-in"
 
 # Change the API, leaving tracked baselines untouched even on interruption.
 # Both validators share java-diff-utils. Require a language-specific diff from each.
-if gradle apiCheck --continue -Pdrift; then fail "apiCheck passed with drift"; fi
+if cacheMode=--configuration-cache gradle apiCheck --continue -Pdrift; then fail "apiCheck passed with drift"; fi
 has "function SWEEP_TS_DRIFT" || fail "missing TypeScript diff"
 has "class example/SweepJvmDriftKt" || fail "missing JVM diff"
 has ":tsApiCheck FAILED" && has ":jvmApiCheck FAILED" || fail "both checks must reject drift"
@@ -131,7 +132,9 @@ unlink "$cleanDump"
 : > "$empty"
 # The JS baseline is empty and the Wasm baseline is absent. Require both
 # failures so one broken comparison cannot hide the other.
-if gradle wasInTsApiCheck wasmTsApiCheck --continue "${custom[@]}"; then
+# Restore the original compilation from cache if available. Only removal and
+# the clean empty build need an uncached producer to expose stale declarations.
+if gradle wasInTsApiCheck wasmTsApiCheck --continue -PcustomTarget "$fresh"; then
   fail "accepted a new export and a missing baseline"
 fi
 has "+export declare function addOne" || fail "restoring the first export must produce a diff"
