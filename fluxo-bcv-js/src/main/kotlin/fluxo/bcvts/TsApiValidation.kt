@@ -133,8 +133,9 @@ internal object TsApiValidation {
         // Embedded mode keeps `.d.ts` baselines in `<dump dir>/<target>/`, which a
         // directory-syncing BCV would delete on its next `apiDump`. Reachable:
         // BCV 0.14 builds Kotlin 2.2 output with `languageVersion` <= 1.9.
-        val unsafeForEmbedded = embedded && preference != false && external?.syncsDirectory == true
-        val useEmbedded = embedded && (external == null || preference != false) && !unsafeForEmbedded
+        val wantsEmbedded = embedded && (external == null || preference != false)
+        val unsafeForEmbedded = wantsEmbedded && external?.syncsTree == true
+        val useEmbedded = wantsEmbedded && !unsafeForEmbedded
         val trigger = if (useEmbedded) "embedded" else "external"
         val preferenceLabel = preference?.toString() ?: "auto"
         logger.lifecycle("$LIFECYCLE_TAG trigger=$trigger preferEmbedded=$preferenceLabel")

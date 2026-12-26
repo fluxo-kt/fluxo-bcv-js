@@ -104,18 +104,14 @@ internal fun Project.externalBcvCompat(): ExternalBcv? {
         return ExternalBcv(
             enabled = !bcv.validationDisabled && name !in bcv.ignoredProjects,
             dumpDirectory = bcv.apiDumpDirectoryCompat,
-            syncsDirectory = bcv.javaClass.classLoader.syncsWholeDumpDirCompat(),
+            syncsTree = bcv.javaClass.classLoader.syncsWholeDumpDirCompat(),
         )
     }
-    return inheritedBcvCompat()
+    return if ("apiCheck" in tasks.names) inheritedBcvCompat() else null
 }
 
 // Only these facts cross into selection. BCV types are absent in KGP-only builds.
-internal class ExternalBcv(
-    val enabled: Boolean,
-    val dumpDirectory: String,
-    val syncsDirectory: Boolean,
-)
+internal class ExternalBcv(val enabled: Boolean, val dumpDirectory: String, val syncsTree: Boolean)
 
 /**
  * Root BCV configures JVM tasks locally. Follow the actual dump, since KLIB
@@ -124,9 +120,8 @@ internal class ExternalBcv(
  * @see KotlinApiBuildTask
  */
 private fun Project.inheritedBcvCompat(): ExternalBcv? {
-    if ("apiCheck" !in tasks.names) return null
-    val builds = safe { tasks.withType(KotlinApiBuildTask::class.java).names } ?: return null
-    val targets = builds.filter { it.endsWith("ApiBuild") }
+    val targets = safe { tasks.withType(KotlinApiBuildTask::class.java).names }
+        .orEmpty().filter { it.endsWith("ApiBuild") }
     val first = targets.firstOrNull() ?: return null
     // The dump declares one output in both generations. Sync owns a directory,
     // SyncFile owns one file. Multiple JVM targets add one directory per target.
@@ -144,7 +139,7 @@ private fun Project.inheritedBcvCompat(): ExternalBcv? {
     return ExternalBcv(
         enabled = dump.enabled,
         dumpDirectory = base.relativeTo(projectDir).invariantSeparatorsPath,
-        syncsDirectory = dump is Sync,
+        syncsTree = dump is Sync,
     )
 }
 

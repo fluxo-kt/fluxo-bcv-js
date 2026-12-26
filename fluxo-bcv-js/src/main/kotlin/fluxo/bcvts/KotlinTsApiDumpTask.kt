@@ -14,11 +14,9 @@ import org.gradle.work.DisableCachingByDefault
  *
  * A task class, not a `doLast { }` lambda: configuration cache stores task
  * lambdas as serialized lambdas, and restoring one reflects over EVERY method
- * signature of the capturing file class. `ConfigureTsApiTasks.kt` has BCV
- * types in its signatures, which are absent from embedded-only builds (no
- * external BCV plugin), so a lambda there made `apiDump` fail with
- * `NoClassDefFoundError: kotlinx/validation/ApiValidationExtension` under CC.
- * Only `File`-typed state is serialized here.
+ * signature of the capturing file class. Keep the two file properties
+ * independent of optional BCV classes so an embedded-only build can reload
+ * the dump task even if the configuration code gains a BCV signature.
  */
 @DisableCachingByDefault(because = "Copies a single small file into the source tree")
 internal abstract class KotlinTsApiDumpTask : DefaultTask() {
