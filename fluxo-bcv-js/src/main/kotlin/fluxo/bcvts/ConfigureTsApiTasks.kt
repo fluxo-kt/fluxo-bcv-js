@@ -14,7 +14,6 @@
 
 package fluxo.bcvts
 
-import kotlinx.validation.ApiValidationExtension
 import org.gradle.api.DomainObjectCollection
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -54,25 +53,17 @@ private val BCV_PLATFORMS = arrayOf(
     KotlinPlatformType.androidJvm,
 )
 
-// Default-on: only a driving BCV extension can opt the project out
-// (globally disabled or in `ignoredProjects`). In embedded mode
-// `bcv == null`, so checks stay enabled.
-private fun apiCheckEnabled(projectName: String, bcv: ApiValidationExtension?): Boolean =
-    bcv == null || (!bcv.validationDisabled && projectName !in bcv.ignoredProjects)
-
 /**
- *
+ * A null BCV means KGP owns the layout and BCV opt-outs have no effect.
  * @see kotlinx.validation.BinaryCompatibilityValidatorPlugin.configureMultiplatformPlugin
  */
-internal fun Project.configureTsApiTasks(useEmbedded: Boolean) {
+internal fun Project.configureTsApiTasks(bcv: ExternalBcv?) {
     if (!validateKotlinVersion()) {
         return
     }
 
-    // Embedded mode must not read BCV at all: its dump dir, layout and opt-outs
-    // belong to the validator the user chose to leave.
-    val bcv: ApiValidationExtension? = if (useEmbedded) null else apiValidationExtensionOrNull
-    if (!apiCheckEnabled(name, bcv)) {
+    val useEmbedded = bcv == null
+    if (bcv?.enabled == false) {
         logger.info("{} API checks are disabled for {}", KTS_API, path)
         return
     }
@@ -100,7 +91,7 @@ internal fun Project.configureTsApiTasks(useEmbedded: Boolean) {
     // mode shares with BCV. Baselines are read and written in `referenceDumpDir`:
     // embedded mode follows KGP's `referenceDumpDir`, so `.d.ts` baselines sit
     // next to KGP's own ABI dumps wherever the user moved them.
-    val dumpDirectory = bcv.apiDumpDirectoryCompat
+    val dumpDirectory = bcv?.dumpDirectory ?: DEFAULT_API_DIR
     val defaultDumpDir = layout.projectDirectory.dir(dumpDirectory)
     val referenceDumpDir: Provider<Directory> =
         (if (useEmbedded) kgpReferenceDumpDirCompat?.orElse(defaultDumpDir) else null)

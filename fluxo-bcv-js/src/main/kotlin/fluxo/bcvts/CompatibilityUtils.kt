@@ -3,10 +3,12 @@
 package fluxo.bcvts
 
 import kotlinx.validation.ApiValidationExtension
+import kotlinx.validation.KotlinApiBuildTask
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskProvider
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
@@ -26,10 +28,10 @@ import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
  * @see ApiValidationExtension.apiDumpDirectory
  * @see kotlinx.validation.API_DIR
  */
-internal val ApiValidationExtension?.apiDumpDirectoryCompat: String
-    get() = safe { this?.apiDumpDirectory } ?: DEFAULT_API_DIR
+private val ApiValidationExtension.apiDumpDirectoryCompat: String
+    get() = safe { apiDumpDirectory } ?: DEFAULT_API_DIR
 
-private const val DEFAULT_API_DIR = "api"
+internal const val DEFAULT_API_DIR = "api"
 
 /**
  * Get the extension manually instead of `kotlinExtension` helper to support old Kotlin.
@@ -91,13 +93,52 @@ internal val generateTypeScriptDefinitionsCaller: (KotlinJsTargetDsl.() -> Unit)
 }
 
 /**
- * Reads this project only: external mode starts only where BCV itself is applied, and BCV creates
- * the extension there. Looking in a parent would break Isolated Projects.
+ * The local extension is authoritative, including when a root build shares it
+ * explicitly. Implicit findProperty inheritance is deprecated and crosses projects.
  *
  * @see ApiValidationExtension
  */
-internal val Project.apiValidationExtensionOrNull: ApiValidationExtension?
-    get() = safe { extensions.findByType(ApiValidationExtension::class.java) }
+internal fun Project.externalBcvCompat(): ExternalBcv? {
+    val bcv = safe { extensions.findByType(ApiValidationExtension::class.java) }
+    if (bcv != null) {
+        return ExternalBcv(
+            enabled = !bcv.validationDisabled && name !in bcv.ignoredProjects,
+            dumpDirectory = bcv.apiDumpDirectoryCompat,
+            syncsDirectory = bcv.javaClass.classLoader.syncsWholeDumpDirCompat(),
+        )
+    }
+    return inheritedBcvCompat()
+}
+
+// Only these facts cross into selection. BCV types are absent in KGP-only builds.
+internal class ExternalBcv(
+    val enabled: Boolean,
+    val dumpDirectory: String,
+    val syncsDirectory: Boolean,
+)
+
+/**
+ * Root BCV configures JVM tasks locally. Unlike KLIB tasks their enabled
+ * flag reflects module opt-outs even with KLIB validation turned off.
+ * @see KotlinApiBuildTask
+ */
+private fun Project.inheritedBcvCompat(): ExternalBcv? {
+    if ("apiCheck" !in tasks.names) return null
+    val builds = safe { tasks.withType(KotlinApiBuildTask::class.java).names } ?: return null
+    val targets = builds.filter { it.endsWith("ApiBuild") }
+    val first = targets.firstOrNull() ?: return null
+    // The dump declares one output in both generations. Sync owns a directory,
+    // SyncFile owns one file. Multiple JVM targets add one directory per target.
+    val dump = tasks.named(first.removeSuffix("Build") + "Dump").get()
+    val output = dump.outputs.files.singleFile
+    val targetDir = if (dump is Sync) output else output.parentFile
+    val base = if (targets.size == 1) targetDir else targetDir.parentFile
+    return ExternalBcv(
+        enabled = dump.enabled,
+        dumpDirectory = base.relativeTo(projectDir).invariantSeparatorsPath,
+        syncsDirectory = dump is Sync,
+    )
+}
 
 // KGP 2.5 (checked on 2.5.0-RC2) moves a binary's `.d.ts` out of its link task into a
 // dedicated `KotlinJsDtsGenerationTask` (`<target><Binary>GenerateTypeScriptDefinitions`,
@@ -186,9 +227,8 @@ private fun Any.referenceDumpDirOrNull(): DirectoryProperty? =
  * with no version parsing. Unknown counts as `true`: refusing embedded mode
  * costs a layout switch, deleting baselines costs user data.
  */
-internal fun Project.externalBcvSyncsWholeDumpDir(): Boolean = safe {
-    plugins.getPlugin(PLUGIN_ID_BCV).javaClass.classLoader
-        .loadClass("kotlinx.validation.SyncFile")
+private fun ClassLoader.syncsWholeDumpDirCompat(): Boolean = safe {
+    loadClass("kotlinx.validation.SyncFile")
     false
 } ?: true
 

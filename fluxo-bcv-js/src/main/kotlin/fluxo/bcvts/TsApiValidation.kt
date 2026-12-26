@@ -85,16 +85,15 @@ internal object TsApiValidation {
         xp.set(TRIGGER_FLAG, true)
         // FIXME: Support lazy initialization of the targets and extension.
         afterEvaluate {
-            val external = plugins.hasPlugin(PLUGIN_ID_BCV)
+            val external = externalBcvCompat()
             val embedded = kgpAbiValidationEnabledCompat()
-            if (!external && !embedded) {
+            if (external == null && !embedded) {
                 val message = "Neither the external KotlinX BCV plugin " +
                     "(`$PLUGIN_ID_BCV`) nor KGP-embedded `abiValidation` is " +
-                    "configured on the :$name project. " +
+                    "visible in project $path. " +
                     "Fluxo-BCV-JS requires one of them. \n" +
-                    "Apply the external plugin in this module. If the root project " +
-                    "applies it, as its own setup guide says, move it from there: " +
-                    "applied in both places, it fails the build. " +
+                    "Apply BCV in the module or share the root apiValidation extension " +
+                    "with this module. Do not apply BCV twice. " +
                     "\nOR enable embedded mode via " +
                     "$ENABLE_ABI_VALIDATION_HINT."
                 logger.error(message)
@@ -103,7 +102,8 @@ internal object TsApiValidation {
 
             val ext = extensions.getByType(FluxoBcvTsExtension::class.java)
             val preference: Boolean? = ext.preferEmbedded.orNull
-            configureTsApiTasks(useEmbedded = resolveTrigger(preference, external, embedded))
+            val useEmbedded = resolveTrigger(preference, external, embedded)
+            configureTsApiTasks(if (useEmbedded) null else checkNotNull(external))
         }
     }
 
@@ -113,7 +113,7 @@ internal object TsApiValidation {
      */
     private fun Project.resolveTrigger(
         preference: Boolean?,
-        external: Boolean,
+        external: ExternalBcv?,
         embedded: Boolean,
     ): Boolean {
         // The trigger picks the whole pipeline, not only the log line:
@@ -133,13 +133,8 @@ internal object TsApiValidation {
         // Embedded mode keeps `.d.ts` baselines in `<dump dir>/<target>/`, which a
         // directory-syncing BCV would delete on its next `apiDump`. Reachable:
         // BCV 0.14 builds Kotlin 2.2 output with `languageVersion` <= 1.9.
-        val unsafeForEmbedded = embedded && external && preference != false &&
-            externalBcvSyncsWholeDumpDir()
-        val useEmbedded = when {
-            !embedded -> false
-            !external -> true
-            else -> preference != false && !unsafeForEmbedded
-        }
+        val unsafeForEmbedded = embedded && preference != false && external?.syncsDirectory == true
+        val useEmbedded = embedded && (external == null || preference != false) && !unsafeForEmbedded
         val trigger = if (useEmbedded) "embedded" else "external"
         val preferenceLabel = preference?.toString() ?: "auto"
         logger.lifecycle("$LIFECYCLE_TAG trigger=$trigger preferEmbedded=$preferenceLabel")
@@ -151,7 +146,7 @@ internal object TsApiValidation {
                     "would delete the .d.ts baselines. Upgrade BCV to 0.15+.",
             )
         } else {
-            logTriggerFallbacks(preference, external, embedded)
+            logTriggerFallbacks(preference, external != null, embedded)
         }
         return useEmbedded
     }
