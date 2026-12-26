@@ -127,10 +127,9 @@ val checkKotlinStdlibLinks = tasks.register("checkKotlinStdlibLinks") {
     }
 }
 
-// A green `check` must mean the `.d.ts` baselines were compared: name the plugin's
-// tasks explicitly so a silently skipped target fails task-graph resolution
-// ("Task with path '…' not found") instead of passing on nothing.
+apply(from = "../check-graph.gradle.kts")
+
 tasks.named("check") {
-    dependsOn("tsApiCheck", checkKotlinStdlibLinks)
+    dependsOn(checkKotlinStdlibLinks)
     dependsOn(gradle.includedBuild("convention-plugin").task(":compileKotlin"))
 }

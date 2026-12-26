@@ -66,10 +66,7 @@ apiValidation {
     }
 }
 
-// A green `check` must mean the `.d.ts` baselines were compared: name the plugin's
-// tasks explicitly so a silently skipped target fails task-graph resolution
-// ("Task with path '…' not found") instead of passing on nothing.
-tasks.named("check") { dependsOn("tsApiCheck", "wasmTsApiCheck") }
+apply(from = "../check-graph.gradle.kts")
 
 // Follow the package's own types entry. A correct compiler dump alone cannot
 // catch KGP staging the wrong binary, omitting the file or changing its suffix.
