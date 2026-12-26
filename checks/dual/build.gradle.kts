@@ -52,6 +52,9 @@ kotlin {
     }
 
     jvm()
+    if (project.hasProperty("drift")) {
+        sourceSets.getByName("commonMain").kotlin.srcDir("drift")
+    }
     if (noExports) {
         // Keep the compilation and binary real. NO-SOURCE would skip the generator.
         sourceSets.getByName("commonMain").kotlin.setSrcDirs(listOf("noExports"))
@@ -77,6 +80,11 @@ kotlin {
 // fails) if the plugin still obeyed BCV there.
 apiValidation {
     validationDisabled = project.findProperty("preferEmbedded")?.toString() == "true"
+    if (project.hasProperty("rootBcv")) {
+        apiDumpDirectory = "build/signatures"
+        if (project.hasProperty("ignoreChild")) ignoredProjects.add("child")
+        if (project.hasProperty("disableChild")) validationDisabled = true
+    }
 }
 
 fluxoBcvTs {

@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "check-dual"
+if (providers.gradleProperty("rootBcv").isPresent) include("child")
