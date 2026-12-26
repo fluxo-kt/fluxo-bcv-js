@@ -67,7 +67,7 @@ plugins {
   id("io.github.fluxo-kt.binary-compatibility-validator-js") version "1.3.3" // <-- add here
 }
 kotlin {
-  js(IR) {
+  js {
     binaries.executable() // or binaries.library(); one is needed for TS definitions
     nodejs() // or browser()
   }
@@ -87,7 +87,7 @@ plugins {
   id("io.github.fluxo-kt.binary-compatibility-validator-js") // <-- add here, no version needed for jitpack usage
 }
 kotlin {
-  js(IR) {
+  js {
     binaries.executable() // or binaries.library(); one is needed for TS definitions
     nodejs() // or browser()
   }
@@ -143,7 +143,7 @@ plugins {
 @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
 kotlin {
   abiValidation { } // activates KGP-embedded validation
-  js(IR) {
+  js {
     binaries.executable()
     nodejs()
   }

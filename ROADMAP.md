@@ -25,11 +25,6 @@ Highest consequence first.
   because BCV 0.18.2 applied to the root already fails there without this
   plugin. Cost to users: such builds pass today with an error message and
   would fail after an upgrade until `apiDump` creates their baselines.
-- Integration tests — incl. resolving the *published* plugin end-to-end
-  from the Plugin Portal (`plugins{}`) and JitPack (`useModule`).
-  `checks/js-only` resolves the published marker + jar from a local repo,
-  but no lane hits either real repository, so a wrong coordinate in the
-  README or the published metadata ships undetected
 - Pull requests for
   - ★4000 https://github.com/square/wire
   - ★49 https://github.com/DrewCarlson/mobius.kt

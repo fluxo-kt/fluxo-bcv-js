@@ -63,7 +63,8 @@ Kotlin/Wasm-JS. Stop-gap until upstream BCV ships JS support
   can delete it on jitpack.io. After a release, fetch the README's exact
   coordinate's `.pom` from jitpack.io; it must return 200. The Portal
   consumer uses `plugins { id(…) version }` (the plugin id), never this raw
-  coordinate.
+  coordinate. Run `bun checks/released.ts` after publication to exercise
+  the README examples and reject planted drift through both repositories.
 - `fluxo-bcv-js/src/main/{java,kotlin}/fluxo/bcvts/` — public types in Java,
   implementation in Kotlin, single package.
 - `fluxo-bcv-js/api/plugin.api` — JVM API baseline of the plugin itself.
@@ -422,11 +423,9 @@ Commits, flat `--ff-only` (`CONTRIBUTING.md`).
 - ⚠ **Hit something else surprising? Add it here and tell the user.**
 
 ## What's NOT in this repo
-- No unit/integration tests for the plugin itself; coverage is the
-  `checks/*` builds. All but `js-only` and `isolated` `includeBuild` the source;
-  those two resolve the published marker + jar from the local `checks-repo`.
-  Nothing resolves the plugin from the Plugin Portal or JitPack (the seam the
-  JitPack-coord bug slipped through). Integration tests: a `ROADMAP.md` item.
+- No standalone unit suite. Use the consumer builds for integration tests.
+  Keep the published examples separate from `checks/all.ts`: the local
+  matrix must work before the new version is available remotely.
 - No published Dokka site. Source-level KDoc only.
 - No release-notes generator; `CHANGELOG.md` is hand-edited, Common
   Changelog *style* with two deliberate house deviations — do NOT

@@ -7,6 +7,11 @@ Please also make sure your code is ready by running:<br>
 `./gradlew check`, and after any change to the plugin's code also<br>
 `bun checks/all.ts`, which builds it against every supported Kotlin, BCV and Gradle line.
 
+After publication, run `bun checks/released.ts` on the release checkout.
+It executes the README examples with Gradle, so review the snippets first.
+Each consumer must dump a known export, accept the matching baseline and reject
+a planted change. This needs the published versions on the Plugin Portal and JitPack.
+
 - In case of updated dependencies, don't forget to call `./updateBaseline`
 
 - Get working code on a personal branch with all tests before you submit a PR.
