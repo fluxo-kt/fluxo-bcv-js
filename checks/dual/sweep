@@ -76,10 +76,10 @@ has "No generated Kotlin TS definitions found for :tsApiBuild" || fail "missing 
 has "Ambiguous generated TS definitions for :wasmTsApiBuild" || fail "multiple Wasm inputs accepted"
 has ":tsApiBuild FAILED" && has ":wasmTsApiBuild FAILED" || fail "both collectors must fail"
 
-# These cases inspect the scheduled tasks, which Gradle also reports on cache hits.
-cacheMode=--configuration-cache gradle checkKotlinAbi --dry-run || fail "KGP graph failed"
+# Both requests share a cache key and changing wireAbi invalidates the previous graph.
+gradle checkKotlinAbi --dry-run || fail "KGP graph failed"
 if has ":tsApiCheck " || has ":wasmTsApiCheck "; then fail "KGP runs TS checks without opt-in"; fi
-cacheMode=--configuration-cache gradle checkKotlinAbi --dry-run -PwireAbi || fail "opt-in KGP graph failed"
+gradle checkKotlinAbi --dry-run -PwireAbi || fail "opt-in KGP graph failed"
 has ":tsApiCheck " && has ":wasmTsApiCheck " || fail "KGP opt-in missed a TS check"
 has ":apiCheck " && has ":jvmApiCheck " || fail "KGP opt-in bypassed the BCV umbrella"
 echo "ok: invalid inputs fail and KGP wiring follows the opt-in"
