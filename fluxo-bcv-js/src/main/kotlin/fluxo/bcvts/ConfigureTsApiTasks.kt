@@ -125,14 +125,8 @@ internal fun Project.configureTsApiTasks(bcv: ExternalBcv?) {
         }
     }
 
-    // Follow the strategy of a BCV plugin.
-    // API isn't overrided in any way as an extension is different.
-    // The `COMMON` strategy wires `bcvCheckCleaner` tasks against BCV's
-    // `${target}ApiCheck`; that task only exists when the external BCV
-    // plugin is applied, and only matters when BCV drives. Embedded mode
-    // (no BCV, or `preferEmbedded = true`) is always `TARGET_DIR`, so the
-    // cleaner branch is never reached, whatever BCV-platform targets exist.
-    val dirConfig = if (useEmbedded) {
+    // Keep the baseline layout independent of how BCV writes its JVM file.
+    val dirConfig = if (bcv == null) {
         DirConfig.TARGET_DIR
     } else {
         val bcvTargets = targets.filter {
@@ -142,7 +136,7 @@ internal fun Project.configureTsApiTasks(bcv: ExternalBcv?) {
         when {
             bcvTargets.size > 1 -> DirConfig.TARGET_DIR
 
-            single == null -> DirConfig.COMMON(null)
+            single == null -> DirConfig.COMMON()
 
             // A target object can exist without BCV tasks (e.g. an Android
             // target disabled by CI target filtering), so the COMMON wiring
@@ -153,10 +147,10 @@ internal fun Project.configureTsApiTasks(bcv: ExternalBcv?) {
             apiTaskName(single, SUFFIX_CHECK) !in tasks.names -> {
                 val hasCommonBaseline = defaultDumpDir.asFile
                     .listFiles { f -> f.name.endsWith(EXT) }?.isNotEmpty() == true
-                if (hasCommonBaseline) DirConfig.COMMON(null) else DirConfig.TARGET_DIR
+                if (hasCommonBaseline) DirConfig.COMMON() else DirConfig.TARGET_DIR
             }
 
-            else -> DirConfig.COMMON(single)
+            else -> DirConfig.COMMON(single.takeIf { bcv.syncsTree })
         }
     }
     val state = FluxoBcvTsState(
@@ -356,11 +350,8 @@ private fun Project.configureCheckTasks(
         this.referenceFile.set(referenceFile)
     }
 
-    // Special case
-    // BCV has the 'COMMON' dir strategy and uses 'api' dir for comparison.
-    val dirConfig = state.dirConfig
-    if (dirConfig is DirConfig.COMMON && dirConfig.bcvTargetName != null) {
-        val bcvTargetName = dirConfig.bcvTargetName
+    val bcvTargetName = (state.dirConfig as? DirConfig.COMMON)?.syncTarget
+    if (bcvTargetName != null) {
         logger.info(
             "Special handling for BCV 'DirConfig.COMMON' strategy (bcvTargetName={})",
             bcvTargetName,
@@ -371,10 +362,7 @@ private fun Project.configureCheckTasks(
         val bcvDump = tasks.named(apiTaskName(bcvTargetName, SUFFIX_DUMP))
         val bcvCheck = tasks.named(bcvCheckTaskName)
 
-        // Avoid conflicts with bcvCheck task.
-        // It doesn't like extra files in the build directory.
-        // A `doLast` lambda is CC-safe here only because COMMON implies the
-        // external BCV plugin (and its classes) is present; see KotlinTsApiDumpTask.
+        // Legacy BCV expects exactly one JVM file at check time.
         val bcvCheckCleaner = tasks.maybeRegister(bcvCheckTaskName + "TsCompatCleaner") {
             group = OTHER_GROUP
             // Declared, so Gradle forgets its cached state of the file: an
@@ -402,7 +390,7 @@ private fun Project.configureCheckTasks(
             mustRunAfter(bcvCheck)
         }
 
-        // BCV's dump task uses this output of 'jsApiBuild' task
+        // Legacy Sync deletes files absent from its input directory.
         bcvDump.configure {
             dependsOn(apiBuildTask)
         }

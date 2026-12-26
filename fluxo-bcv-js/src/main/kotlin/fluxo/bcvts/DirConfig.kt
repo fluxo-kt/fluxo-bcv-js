@@ -13,11 +13,9 @@ package fluxo.bcvts
  */
 @Suppress("ClassName")
 internal interface DirConfig {
-    /**
-     * `api` directory for .api files.
-     * Used in single target projects.
-     */
-    class COMMON(val bcvTargetName: String?) : DirConfig
+    // Sharing a directory only couples the tasks when BCV syncs the whole
+    // directory. Single-file BCV can leave every TypeScript output alone.
+    class COMMON(val syncTarget: String? = null) : DirConfig
 
     /**
      * Target-based directory, used in multitarget setups.
